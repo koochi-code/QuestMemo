@@ -92,7 +92,7 @@
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
     }
 
-    /* 個人ランク・ステータスバー（プライベート／ビジネス別管理） */
+    /* 個人ランク・ステータスバー（プライベート／ビジネス独立管理） */
     .status-card {
       background: rgba(15, 28, 23, 0.78);
       border: 1.5px solid rgba(229, 184, 75, 0.45);
@@ -167,8 +167,9 @@
       display: flex;
       justify-content: space-between;
       font-size: 0.68rem;
-      color: #a9c2b8;
+      color: #b7d0c6;
       margin-bottom: 4px;
+      gap: 6px;
     }
 
     .exp-bar-bg {
@@ -186,7 +187,7 @@
       transition: width 0.45s ease;
     }
 
-    /* ビジネスモード専用：ギルド選択・招待バー */
+    /* ビジネスモード専用：ギルド選択・招待参加・新規設立バー */
     .guild-bar {
       background: rgba(24, 42, 64, 0.88);
       border: 1px solid #3c638f;
@@ -363,14 +364,6 @@
       color: #2b1e10;
     }
 
-    .biz-status-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 12px;
-      padding: 0 2px;
-    }
-
     /* スクロール（羊皮紙）カード */
     .quest-list {
       display: flex;
@@ -490,7 +483,6 @@
       color: #23180e;
     }
 
-    /* ビジネス用：依頼主＆対象者バー */
     .biz-people-box {
       display: flex;
       justify-content: space-between;
@@ -586,7 +578,6 @@
       color: #8c7864;
     }
 
-    /* カテゴリ＆期限バー */
     .tag-row {
       display: flex;
       justify-content: space-between;
@@ -802,6 +793,12 @@
       font-size: 0.88rem;
     }
 
+    .divider-line {
+      border: none;
+      border-top: 1px dashed #bfa375;
+      margin: 14px 0;
+    }
+
     .modal-actions {
       display: flex;
       justify-content: flex-end;
@@ -878,7 +875,7 @@
       <button class="mode-btn" data-mode="business">🏢 ビジネスモード</button>
     </nav>
 
-    <!-- 個人ランク・ステータスバー（プライベート／ビジネス独立管理） -->
+    <!-- 個人ランク・ステータスバー（次のランク予告のみ表示・Lv.50魔王最後） -->
     <section class="status-card">
       <div class="status-top">
         <div class="player-identity">
@@ -889,7 +886,7 @@
         <button class="user-switch-btn" id="switchUserBtn">👤 こーちん</button>
       </div>
       <div class="exp-row">
-        <span id="rankModeLabel">🏠 プライベート個人ランク（Lv.50で魔王級）</span>
+        <span id="nextRankPreview">次は Lv.3 で【E級｜駆け出し冒険者】</span>
         <span id="expText">EXP 0 / 100</span>
       </div>
       <div class="exp-bar-bg">
@@ -927,7 +924,7 @@
     <header>
       <div>
         <h1 id="boardTitle">📜 プライベートボード</h1>
-        <p id="boardSub">個人の依頼をこなして魔王を目指せ！</p>
+        <p id="boardSub">個人の依頼をこなして次のランクへ！</p>
       </div>
       <div class="tab-group" id="subTabs"></div>
     </header>
@@ -942,7 +939,6 @@
     <div class="modal-box">
       <h2 id="questModalTitle">新規クエスト作成</h2>
 
-      <!-- ビジネスモード時のみ：ギルド依頼 or 指名依頼 -->
       <div id="bizScopeFields" style="display: none;">
         <div class="form-group">
           <label>依頼の種類（ギルド依頼 / 指名依頼）</label>
@@ -1044,16 +1040,28 @@
     </div>
   </div>
 
-  <!-- 冒険者アカウント切替モーダル -->
+  <!-- 冒険者ネーム変更＆アカウント切替モーダル -->
   <div class="modal-overlay" id="userModal">
     <div class="modal-box">
-      <h2>👤 冒険者アカウント切替</h2>
-      <p style="font-size:0.75rem; color:#6b5642; margin-bottom:10px;">
-        ・依頼の取り下げは「依頼者本人」のみ可能です。<br>
-        ・プライベートランクとビジネスランクは別々に集計されます。
-      </p>
+      <h2>👤 冒険者設定（名前変更・切替）</h2>
+
+      <!-- 冒険者ネーム変更セクション -->
       <div class="form-group">
-        <label>操作する冒険者ネームを選択</label>
+        <label>✏️ 現在の冒険者ネームを変更する</label>
+        <div style="display: flex; gap: 6px;">
+          <input type="text" id="renameUserInput" placeholder="新しい冒険者ネーム" />
+          <button class="btn-save" id="renameUserBtn" style="white-space:nowrap; padding: 8px 14px;">変更</button>
+        </div>
+        <p style="font-size:0.68rem; color:#6b5642; margin-top:4px;">
+          ※ランク・Lv・ギルマス権限・過去の依頼データもそのまま新しい名前に引き継がれます。
+        </p>
+      </div>
+
+      <hr class="divider-line" />
+
+      <!-- 別アカウント切替（テスト用） -->
+      <div class="form-group">
+        <label>🔄 別の冒険者アカウントへ切り替え（動作テスト用）</label>
         <select id="userSelect"></select>
       </div>
       <div class="modal-actions">
@@ -1105,7 +1113,7 @@
     })();
 
     /* ==========================================
-       全11段階ランク定義（F級〜SSS級・神話級・Lv.50魔王級）
+       全11段階ランク定義（F級〜SSS級・神話級・Lv.50魔王級最後）
        ========================================== */
     const RANK_TIERS = [
       { minLv: 50, grade: "😈 魔王級", title: "世界を統べる魔王", isDemon: true },
@@ -1125,6 +1133,12 @@
       return RANK_TIERS.find(r => lv >= r.minLv) || RANK_TIERS[RANK_TIERS.length - 1];
     }
 
+    // 次のランク昇格情報を取得（Lv.50魔王級が最後）
+    function getNextRankTier(lv) {
+      const ascending = [...RANK_TIERS].reverse();
+      return ascending.find(r => r.minLv > lv) || null;
+    }
+
     function getNextLevelExp(lv) {
       return lv * 100;
     }
@@ -1142,12 +1156,11 @@
 
     const defaultState = {
       currentUser: "こーちん",
-      mode: "business",          // "private" | "business"
-      bizMainTab: "guild_quests",// "guild_quests" | "nomination_quests" | "members"
-      subTab: "active",          // "active" | "completed" | "rank_guide"
+      mode: "business",
+      bizMainTab: "guild_quests",
+      subTab: "active",
       activeGuildId: "guild_1",
       adventurers: ["こーちん", "スタッフA（比嘉）", "スタッフB（金城）"],
-      // プライベートランクとビジネスランクを別々に管理
       profiles: {
         "こーちん": {
           private: { level: 1, exp: 0, totalExp: 0, totalCleared: 0 },
@@ -1201,7 +1214,7 @@
         {
           id: 201,
           guildId: "guild_1",
-          scope: "guild", // ギルド依頼（全員対象）
+          scope: "guild",
           rank: "⚡ 緊急クエスト",
           exp: 100,
           title: "週末キャンペーンPOPの設置",
@@ -1220,7 +1233,7 @@
         {
           id: 202,
           guildId: "guild_1",
-          scope: "nomination", // 指名依頼（特定メンバー指定）
+          scope: "nomination",
           rank: "☆ 基本クエスト",
           exp: 30,
           title: "事前架電リスト5件のフォロー",
@@ -1308,6 +1321,7 @@
     function renderTopUI() {
       const prof = getCurrentModeProfile();
       const rankInfo = getRankInfo(prof.level);
+      const nextTier = getNextRankTier(prof.level);
       const nextExp = getNextLevelExp(prof.level);
       const pct = Math.min(100, Math.round((prof.exp / nextExp) * 100));
 
@@ -1321,11 +1335,12 @@
       document.getElementById("expText").textContent = `EXP ${prof.exp} / ${nextExp}`;
       document.getElementById("expBarFill").style.width = `${pct}%`;
 
-      const isBiz = state.mode === "business";
-      document.getElementById("rankModeLabel").textContent = isBiz
-        ? "🏢 ビジネス個人ランク（Lv.50で魔王級）"
-        : "🏠 プライベート個人ランク（Lv.50で魔王級）";
+      // 次のレベル（ランク昇格）予告のみ表示（Lv.50魔王が最後）
+      document.getElementById("nextRankPreview").textContent = nextTier
+        ? `次は Lv.${nextTier.minLv} で【${nextTier.grade}｜${nextTier.title}】`
+        : `👑 最終ランク到達（魔王級）`;
 
+      const isBiz = state.mode === "business";
       document.querySelectorAll(".mode-btn").forEach(btn => {
         btn.classList.toggle("active", btn.dataset.mode === state.mode);
       });
@@ -1336,7 +1351,6 @@
 
       if (isBiz) {
         const guild = getActiveGuild();
-        // 所属ギルド優先表示（全ギルド選択可能）
         const selectEl = document.getElementById("guildSelect");
         selectEl.innerHTML = state.guilds.map(g =>
           `<option value="${g.id}" ${g.id === guild.id ? "selected" : ""}>🏰 ${escapeHtml(g.name)}</option>`
@@ -1354,7 +1368,6 @@
         roleBadge.textContent = isMaster ? "👑 ギルマス" : "⚔️ 冒険者";
         roleBadge.className = `role-pill ${isMaster ? "master" : "member"}`;
 
-        // ギルド依頼・指名依頼の未完了バッジ更新
         const gQuests = state.guildQuests.filter(q => q.guildId === guild.id && !q.completed);
         const guildOpenCount = gQuests.filter(q => q.scope === "guild").length;
         const myNomCount = gQuests.filter(q => q.scope === "nomination" && q.assignee === state.currentUser).length;
@@ -1379,11 +1392,10 @@
         document.getElementById("openModalBtn").textContent = "＋ ギルドに依頼を出す";
       } else {
         document.getElementById("boardTitle").textContent = "📜 プライベートボード";
-        document.getElementById("boardSub").textContent = "個人の依頼をこなして魔王級を目指せ！";
+        document.getElementById("boardSub").textContent = "個人の依頼をこなして次のランクへ！";
         document.getElementById("openModalBtn").textContent = "＋ クエスト受注";
       }
 
-      // サブタブ描画（メンバー一覧画面では非表示）
       const subTabsEl = document.getElementById("subTabs");
       if (isBiz && state.bizMainTab === "members") {
         subTabsEl.innerHTML = `<button class="tab-btn ${state.subTab === "rank_guide" ? "active" : ""}" onclick="toggleRankGuide()">🏅 ランク表</button>`;
@@ -1618,6 +1630,60 @@
           <div class="scroll-roll"></div>
         </article>
       `;
+    }
+
+    /* ==========================================
+       冒険者ネーム変更処理（全データ自動引き継ぎ）
+       ========================================== */
+    function renameCurrentAdventurer(newName) {
+      const oldName = state.currentUser;
+      const trimmed = newName.trim();
+
+      if (!trimmed) {
+        alert("新しい冒険者ネームを入力しなさいよね！");
+        return false;
+      }
+      if (trimmed === oldName) {
+        alert("今と同じ名前さーね！");
+        return false;
+      }
+      if (state.adventurers.includes(trimmed)) {
+        alert("その冒険者ネームはすでに使われてるさーね！");
+        return false;
+      }
+
+      // 1. 冒険者リスト更新
+      state.adventurers = state.adventurers.map(n => n === oldName ? trimmed : n);
+
+      // 2. プロフィール（プライベート・ビジネス両ランク）引き継ぎ
+      if (state.profiles[oldName]) {
+        state.profiles[trimmed] = state.profiles[oldName];
+        delete state.profiles[oldName];
+      } else {
+        ensureProfile(trimmed);
+      }
+
+      // 3. ギルドのギルマス名・メンバー名簿更新
+      state.guilds.forEach(g => {
+        if (g.master === oldName) g.master = trimmed;
+        g.members = g.members.map(m => m === oldName ? trimmed : m);
+      });
+
+      // 4. ギルドクエストの依頼者・担当者名更新
+      state.guildQuests.forEach(q => {
+        if (q.creator === oldName) q.creator = trimmed;
+        if (q.assignee === oldName) q.assignee = trimmed;
+      });
+
+      // 5. プライベートクエストの依頼者名更新
+      state.privateQuests.forEach(q => {
+        if (q.creator === oldName) q.creator = trimmed;
+      });
+
+      state.currentUser = trimmed;
+      saveState();
+      renderAll();
+      return true;
     }
 
     /* ==========================================
@@ -1920,13 +1986,22 @@
       showToast(`🎉 「${advName}」として ${targetGuild.name} に参加したさ！`);
     };
 
-    // アカウント切替
+    // 冒険者設定（名前変更・アカウント切替）
     document.getElementById("switchUserBtn").onclick = () => {
+      document.getElementById("renameUserInput").value = state.currentUser;
       const sel = document.getElementById("userSelect");
       sel.innerHTML = state.adventurers
         .map(name => `<option value="${escapeHtml(name)}" ${name === state.currentUser ? "selected" : ""}>${escapeHtml(name)}</option>`)
         .join("");
       document.getElementById("userModal").classList.add("open");
+    };
+
+    document.getElementById("renameUserBtn").onclick = () => {
+      const newName = document.getElementById("renameUserInput").value;
+      if (renameCurrentAdventurer(newName)) {
+        closeModals();
+        showToast(`✏️ 冒険者ネームを「${state.currentUser}」に変更したさ！`);
+      }
     };
 
     document.getElementById("confirmUserBtn").onclick = () => {
