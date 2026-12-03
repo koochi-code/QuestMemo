@@ -3,29 +3,20 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>異世界ギルド・クエストボード</title>
-
-  <!-- スマホPWA（ホーム画面追加・全画面表示）設定 -->
+  <title>異世界ギルド・クエストボード（ビジネス＆プライベート）</title>
   <meta name="theme-color" content="#152b24" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="クエストボード" />
-  <link id="pwaManifest" rel="manifest" />
-  <link id="appleTouchIcon" rel="apple-touch-icon" />
-
   <style>
     :root {
       --bg-dark: #152b24;
-      --bg-panel: #1d3930;
+      --bg-biz: #162232;
       --parchment-light: #f6ebd5;
       --parchment-mid: #ead7b7;
-      --parchment-dark: #cbb082;
       --roll-highlight: #fff6e5;
       --roll-shadow: #9b7d4e;
       --ink-main: #2d2116;
       --ink-sub: #6b5642;
       --accent-gold: #e5b84b;
-      --exp-green: #58c472;
+      --accent-biz: #5da9e9;
     }
 
     * {
@@ -43,65 +34,191 @@
       min-height: 100vh;
       display: flex;
       justify-content: center;
-      padding: 16px 12px 95px;
+      padding: 12px 12px 95px;
+      transition: background 0.3s ease;
+    }
+
+    body.biz-theme {
+      background-color: var(--bg-biz);
+      background-image: radial-gradient(circle at top, #1f324a 0%, #0f1824 100%);
     }
 
     .app-container {
       width: 100%;
-      max-width: 440px;
+      max-width: 450px;
     }
 
-    /* 冒険者ステータス（EXP・レベル）バー */
-    .status-card {
-      background: linear-gradient(135deg, #1b352c 0%, #11231d 100%);
-      border: 1.5px solid #486e5f;
+    /* 最上部：プライベート / ビジネス モード切替タブ */
+    .mode-switcher {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: rgba(0, 0, 0, 0.35);
+      padding: 4px;
       border-radius: 14px;
-      padding: 12px 14px;
-      margin-bottom: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      margin-bottom: 12px;
+      gap: 4px;
+    }
+
+    .mode-btn {
+      border: none;
+      background: transparent;
+      color: #a3b8b0;
+      padding: 9px 8px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .mode-btn.active[data-mode="private"] {
+      background: linear-gradient(135deg, #2d5c4c 0%, #1d3f34 100%);
+      color: #ffe8a3;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    }
+
+    .mode-btn.active[data-mode="business"] {
+      background: linear-gradient(135deg, #2b5482 0%, #1b3654 100%);
+      color: #bfe0ff;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    }
+
+    /* 共通冒険者ステータスバー（全ギルド共通） */
+    .status-card {
+      background: rgba(15, 28, 23, 0.75);
+      border: 1.5px solid rgba(229, 184, 75, 0.45);
+      border-radius: 14px;
+      padding: 11px 14px;
+      margin-bottom: 12px;
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
     }
 
     .status-top {
       display: flex;
       justify-content: space-between;
-      align-items: baseline;
+      align-items: center;
       margin-bottom: 6px;
+      gap: 6px;
+    }
+
+    .player-identity {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
     }
 
     .lv-badge {
-      font-size: 1.15rem;
+      font-size: 1.1rem;
       font-weight: 900;
       color: var(--accent-gold);
-      letter-spacing: 0.04em;
     }
 
     .rank-title {
-      font-size: 0.78rem;
-      color: #cde0d7;
-      background: rgba(255, 255, 255, 0.08);
+      font-size: 0.72rem;
+      color: #e6f0ec;
+      background: rgba(255, 255, 255, 0.1);
       padding: 2px 8px;
       border-radius: 10px;
     }
 
-    .exp-info {
-      font-size: 0.72rem;
-      color: #9cb5aa;
+    .user-switch-btn {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #fff;
+      font-size: 0.7rem;
+      padding: 3px 8px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .exp-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.68rem;
+      color: #a9c2b8;
+      margin-bottom: 4px;
     }
 
     .exp-bar-bg {
       width: 100%;
-      height: 10px;
-      background: #0b1713;
+      height: 8px;
+      background: rgba(0, 0, 0, 0.45);
       border-radius: 6px;
       overflow: hidden;
-      border: 1px solid #2d4c40;
     }
 
     .exp-bar-fill {
       height: 100%;
       width: 0%;
-      background: linear-gradient(90deg, #3ea859 0%, #7ce896 100%);
-      transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      background: linear-gradient(90deg, #3ea859 0%, #82f09c 100%);
+      transition: width 0.45s ease;
+    }
+
+    /* ビジネスモード専用：ギルド（店舗）選択バー */
+    .guild-bar {
+      background: rgba(24, 42, 64, 0.85);
+      border: 1px solid #3c638f;
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+    }
+
+    .guild-bar-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .guild-select {
+      flex: 1;
+      background: #101e2e;
+      color: #fff;
+      border: 1px solid #4c79ad;
+      padding: 7px 10px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: bold;
+    }
+
+    .btn-guild-new {
+      background: #4785c9;
+      color: #fff;
+      border: none;
+      padding: 7px 11px;
+      border-radius: 8px;
+      font-size: 0.76rem;
+      font-weight: bold;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .guild-meta-info {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.72rem;
+      color: #b5cde6;
+    }
+
+    .role-pill {
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-weight: bold;
+      font-size: 0.7rem;
+    }
+
+    .role-pill.master {
+      background: #e5b84b;
+      color: #2b1d08;
+    }
+
+    .role-pill.member {
+      background: #355478;
+      color: #d9ebff;
     }
 
     /* ヘッダー */
@@ -109,15 +226,15 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
       padding: 0 2px;
       gap: 8px;
     }
 
     header h1 {
-      font-size: 1.18rem;
-      letter-spacing: 0.03em;
+      font-size: 1.15rem;
       color: #f3e6cc;
+      word-break: break-all;
     }
 
     header p {
@@ -129,10 +246,10 @@
     .tab-group {
       display: flex;
       gap: 3px;
-      background: #0e1d18;
+      background: rgba(0, 0, 0, 0.35);
       padding: 4px;
       border-radius: 20px;
-      border: 1px solid #2c4f43;
+      border: 1px solid rgba(255, 255, 255, 0.15);
       flex-shrink: 0;
     }
 
@@ -145,7 +262,6 @@
       border-radius: 16px;
       cursor: pointer;
       font-weight: bold;
-      transition: 0.2s;
     }
 
     .tab-btn.active {
@@ -162,13 +278,12 @@
 
     .scroll-card {
       position: relative;
-      margin: 6px 6px;
+      margin: 4px 6px;
       filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.45));
-      transition: transform 0.2s ease, opacity 0.25s ease;
     }
 
     .scroll-roll {
-      height: 16px;
+      height: 15px;
       margin: 0 -8px;
       border-radius: 8px;
       background: linear-gradient(
@@ -180,21 +295,7 @@
       );
       position: relative;
       z-index: 2;
-      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35);
     }
-
-    .scroll-roll::before,
-    .scroll-roll::after {
-      content: "";
-      position: absolute;
-      top: 2px;
-      width: 6px;
-      height: 12px;
-      background: #5c4524;
-      border-radius: 3px;
-    }
-    .scroll-roll::before { left: 3px; }
-    .scroll-roll::after { right: 3px; }
 
     .scroll-body {
       background: linear-gradient(180deg, #e7d3b0 0%, var(--parchment-light) 8%, var(--parchment-light) 92%, #dfd0b2 100%);
@@ -247,20 +348,43 @@
       background: none;
       border: none;
       color: #8c735a;
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       cursor: pointer;
-      padding: 2px 6px;
-    }
-
-    .delete-btn:hover {
-      color: #b83b3b;
     }
 
     .quest-title {
-      font-size: 1.15rem;
+      font-size: 1.12rem;
       font-weight: bold;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
       color: #23180e;
+    }
+
+    /* ビジネス用：依頼主＆受注担当者バー */
+    .biz-people-box {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(212, 188, 148, 0.45);
+      border: 1px dashed #b89b6a;
+      border-radius: 8px;
+      padding: 6px 10px;
+      margin-bottom: 10px;
+      font-size: 0.75rem;
+    }
+
+    .assignee-badge {
+      font-weight: bold;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: #d8e7f5;
+      color: #193b5e;
+      border: 1px solid #96b8db;
+    }
+
+    .assignee-badge.unassigned {
+      background: #f5dfd8;
+      color: #7a2c18;
+      border-color: #d99b89;
     }
 
     .condition-box {
@@ -272,11 +396,9 @@
     }
 
     .condition-header {
-      display: flex;
-      justify-content: space-between;
       font-size: 0.72rem;
       color: var(--ink-sub);
-      margin-bottom: 8px;
+      margin-bottom: 6px;
     }
 
     .checklist {
@@ -292,7 +414,6 @@
       gap: 8px;
       font-size: 0.88rem;
       cursor: pointer;
-      user-select: none;
     }
 
     .checklist input[type="checkbox"] {
@@ -302,7 +423,6 @@
       border: 1.5px solid #9c8262;
       border-radius: 4px;
       background: #fbf5e8;
-      cursor: pointer;
       position: relative;
       flex-shrink: 0;
     }
@@ -331,7 +451,7 @@
       display: flex;
       align-items: center;
       gap: 8px;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
       font-size: 0.72rem;
     }
 
@@ -341,13 +461,6 @@
       font-weight: bold;
       padding: 2px 8px;
       border-radius: 6px;
-    }
-
-    .tag-pill.health { background: #8ecfc2; color: #0e3830; }
-    .tag-pill.work { background: #a5b8e8; color: #162447; }
-
-    .time-label {
-      color: var(--ink-sub);
     }
 
     .action-buttons {
@@ -362,18 +475,9 @@
       border: 1px solid rgba(0, 0, 0, 0.15);
       border-radius: 8px;
       padding: 8px;
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       font-weight: bold;
       cursor: pointer;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      gap: 4px;
-      transition: transform 0.1s;
-    }
-
-    .btn-action:active {
-      transform: scale(0.97);
     }
 
     .btn-complete {
@@ -381,13 +485,14 @@
       color: #2c1e0c;
     }
 
+    .btn-claim {
+      background: #68a6d9;
+      color: #0e2438;
+    }
+
     .btn-postpone {
       background: #ede0c9;
       color: #5c4936;
-    }
-
-    .scroll-card.completed {
-      opacity: 0.82;
     }
 
     .stamp-clear {
@@ -401,11 +506,10 @@
       padding: 2px 8px;
       border-radius: 6px;
       transform: rotate(-10deg);
-      letter-spacing: 0.08em;
       pointer-events: none;
     }
 
-    /* 実績ページ（戦績サマリー＆トロフィー一覧） */
+    /* 実績＆メンバー一覧スタイル */
     .stats-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -422,7 +526,7 @@
     }
 
     .stat-num {
-      font-size: 1.2rem;
+      font-size: 1.15rem;
       font-weight: 900;
       color: #3a230b;
     }
@@ -430,102 +534,39 @@
     .stat-label {
       font-size: 0.68rem;
       color: var(--ink-sub);
-      margin-top: 2px;
     }
 
-    .trophy-list {
+    .member-row {
       display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .trophy-item {
-      display: flex;
+      justify-content: space-between;
       align-items: center;
-      gap: 12px;
-      padding: 10px 12px;
-      border-radius: 10px;
-      border: 1px solid #cbb289;
+      padding: 9px 10px;
       background: #fbf3e4;
-      transition: 0.2s;
-    }
-
-    .trophy-item.locked {
-      opacity: 0.52;
-      background: #e3d3b8;
-      filter: grayscale(0.8);
-    }
-
-    .trophy-icon {
-      font-size: 1.65rem;
-      width: 40px;
-      height: 40px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: #ebd7b3;
-      border-radius: 50%;
-      border: 1.5px solid #bfa06a;
-      flex-shrink: 0;
-    }
-
-    .trophy-item:not(.locked) .trophy-icon {
-      background: linear-gradient(135deg, #ffe699 0%, #e0ab36 100%);
-      border-color: #9e7116;
-    }
-
-    .trophy-info {
-      flex: 1;
-    }
-
-    .trophy-name {
-      font-size: 0.92rem;
-      font-weight: bold;
-      color: #26180a;
-    }
-
-    .trophy-desc {
-      font-size: 0.74rem;
-      color: var(--ink-sub);
-      margin-top: 2px;
-    }
-
-    .trophy-status {
-      font-size: 0.7rem;
-      font-weight: bold;
-      padding: 2px 7px;
-      border-radius: 6px;
-    }
-
-    .trophy-status.unlocked {
-      background: #d9a436;
-      color: #291a08;
-    }
-
-    .trophy-status.locked {
-      background: #cbb89a;
-      color: #5c4c38;
+      border: 1px solid #cbb289;
+      border-radius: 8px;
+      margin-bottom: 8px;
     }
 
     /* 下部ボタン */
     .fab-add {
       position: fixed;
-      bottom: 22px;
+      bottom: 20px;
       right: 50%;
       transform: translateX(50%);
       background: linear-gradient(180deg, #f3ca63 0%, #d9a436 100%);
       color: #291a08;
       border: 2px solid #fff0c2;
       border-radius: 30px;
-      padding: 12px 26px;
-      font-size: 0.95rem;
+      padding: 12px 24px;
+      font-size: 0.92rem;
       font-weight: bold;
       box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
       cursor: pointer;
       z-index: 20;
+      white-space: nowrap;
     }
 
-    /* モーダル共通 */
+    /* モーダル */
     .modal-overlay {
       position: fixed;
       inset: 0;
@@ -549,11 +590,10 @@
       border-radius: 14px;
       padding: 18px;
       border: 3px solid #b5945b;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
     }
 
     .modal-box h2 {
-      font-size: 1.1rem;
+      font-size: 1.08rem;
       margin-bottom: 12px;
       border-bottom: 1px solid #cbb289;
       padding-bottom: 6px;
@@ -596,7 +636,6 @@
       padding: 8px 14px;
       border-radius: 8px;
       font-weight: bold;
-      color: #4a3a28;
       cursor: pointer;
     }
 
@@ -610,63 +649,21 @@
       cursor: pointer;
     }
 
-    /* レベルアップ演出ポップアップ */
+    /* レベルアップ＆トースト */
     .levelup-box {
       text-align: center;
       background: radial-gradient(circle, #2a4d40 0%, #13261f 100%);
       color: #fff6df;
       border: 3px solid var(--accent-gold);
       border-radius: 18px;
-      padding: 26px 20px;
+      padding: 24px 20px;
       max-width: 340px;
       width: 100%;
-      box-shadow: 0 0 35px rgba(229, 184, 75, 0.55);
-      animation: popIn 0.35s cubic-bezier(0.18, 0.89, 0.32, 1.28);
     }
 
-    @keyframes popIn {
-      0% { transform: scale(0.7); opacity: 0; }
-      100% { transform: scale(1); opacity: 1; }
-    }
-
-    .levelup-title {
-      font-size: 1.6rem;
-      font-weight: 900;
-      color: var(--accent-gold);
-      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
-      margin-bottom: 8px;
-      letter-spacing: 0.08em;
-    }
-
-    .levelup-lv {
-      font-size: 2.1rem;
-      font-weight: 900;
-      margin: 10px 0;
-      color: #ffffff;
-    }
-
-    .levelup-rank {
-      display: inline-block;
-      background: rgba(229, 184, 75, 0.2);
-      border: 1px solid var(--accent-gold);
-      color: #ffe7a3;
-      padding: 4px 14px;
-      border-radius: 20px;
-      font-size: 0.85rem;
-      margin-bottom: 18px;
-    }
-
-    .empty-state {
-      text-align: center;
-      padding: 40px 16px;
-      color: #9cb5aa;
-      font-size: 0.9rem;
-    }
-
-    /* 獲得EXPトースト通知 */
     .exp-toast {
       position: fixed;
-      top: 18px;
+      top: 16px;
       left: 50%;
       transform: translateX(-50%) translateY(-80px);
       background: #234739;
@@ -676,7 +673,6 @@
       border-radius: 24px;
       font-weight: bold;
       font-size: 0.85rem;
-      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
       z-index: 60;
       transition: transform 0.3s ease;
     }
@@ -684,36 +680,61 @@
     .exp-toast.show {
       transform: translateX(-50%) translateY(0);
     }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 16px;
+      color: #9cb5aa;
+      font-size: 0.88rem;
+    }
   </style>
 </head>
 <body>
   <div id="expToast" class="exp-toast">+30 EXP 獲得！</div>
 
   <div class="app-container">
-    <!-- ステータスバー -->
+    <!-- 最上部：プライベート / ビジネス モード切替 -->
+    <nav class="mode-switcher">
+      <button class="mode-btn active" data-mode="private">🏠 プライベートモード</button>
+      <button class="mode-btn" data-mode="business">🏢 ビジネスモード</button>
+    </nav>
+
+    <!-- 全モード・全ギルド共通の個人ステータスバー -->
     <section class="status-card">
       <div class="status-top">
-        <div>
+        <div class="player-identity">
           <span class="lv-badge" id="playerLv">Lv. 1</span>
           <span class="rank-title" id="playerTitle">駆け出し冒険者</span>
         </div>
-        <span class="exp-info" id="expText">EXP 0 / 100</span>
+        <button class="user-switch-btn" id="switchUserBtn">👤 こーちん</button>
+      </div>
+      <div class="exp-row">
+        <span>全ギルド共通ランク・経験値</span>
+        <span id="expText">EXP 0 / 100</span>
       </div>
       <div class="exp-bar-bg">
         <div class="exp-bar-fill" id="expBarFill"></div>
       </div>
     </section>
 
+    <!-- ビジネスモード時のみ表示されるギルド選択バー -->
+    <section class="guild-bar" id="guildBar" style="display: none;">
+      <div class="guild-bar-top">
+        <select id="guildSelect" class="guild-select"></select>
+        <button class="btn-guild-new" id="openGuildModalBtn">＋ ギルド作成</button>
+      </div>
+      <div class="guild-meta-info">
+        <span id="guildMasterLabel">👑 ギルマス：こーちん</span>
+        <span id="myRoleBadge" class="role-pill master">あなたはギルマス</span>
+      </div>
+    </section>
+
     <header>
       <div>
-        <h1>📜 クエストボード</h1>
-        <p>依頼をこなしてランクアップ！</p>
+        <h1 id="boardTitle">📜 プライベートボード</h1>
+        <p id="boardSub">個人の依頼をこなしてランクアップ！</p>
       </div>
-      <div class="tab-group">
-        <button class="tab-btn active" data-filter="active">受注中</button>
-        <button class="tab-btn" data-filter="completed">達成済</button>
-        <button class="tab-btn" data-filter="achievements">🏆実績</button>
-      </div>
+      <div class="tab-group" id="subTabs"></div>
     </header>
 
     <main id="questList" class="quest-list"></main>
@@ -722,15 +743,15 @@
   <button class="fab-add" id="openModalBtn">＋ クエスト受注</button>
 
   <!-- 新規クエスト作成モーダル -->
-  <div class="modal-overlay" id="modalOverlay">
+  <div class="modal-overlay" id="questModal">
     <div class="modal-box">
-      <h2>新規クエスト受注</h2>
+      <h2 id="questModalTitle">新規クエスト作成</h2>
       <div class="form-group">
-        <label>クエスト名</label>
-        <input type="text" id="inputTitle" placeholder="例：晩ごはんの食材調達" />
+        <label>クエスト名（依頼内容）</label>
+        <input type="text" id="inputTitle" placeholder="例：店頭POPの張り替え／在庫補充" />
       </div>
       <div class="form-group">
-        <label>クエスト難易度（報酬EXP） / カテゴリ</label>
+        <label>難易度（報酬EXP） / カテゴリ</label>
         <div style="display: flex; gap: 8px;">
           <select id="inputRank">
             <option value="☆ 基本クエスト" data-exp="30" selected>☆ 基本 (+30 EXP)</option>
@@ -738,20 +759,62 @@
             <option value="⚡ 緊急クエスト" data-exp="100">⚡ 緊急 (+100 EXP)</option>
           </select>
           <select id="inputTag">
+            <option value="店舗業務">店舗業務</option>
+            <option value="接客・連絡">接客・連絡</option>
             <option value="買い物">買い物</option>
             <option value="健康">健康</option>
-            <option value="仕事">仕事</option>
-            <option value="日常">日常</option>
           </select>
         </div>
       </div>
       <div class="form-group">
         <label>クエスト目標（改行でチェックリスト化）</label>
-        <textarea id="inputItems" rows="4" placeholder="にんじん&#10;ジャガイモ&#10;お肉"></textarea>
+        <textarea id="inputItems" rows="4" placeholder="手順1&#10;手順2&#10;完了報告"></textarea>
       </div>
       <div class="modal-actions">
-        <button class="btn-cancel" id="closeModalBtn">やめる</button>
+        <button class="btn-cancel" onclick="closeModals()">やめる</button>
         <button class="btn-save" id="saveQuestBtn">掲示板に貼り出す</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 新規ギルド作成モーダル -->
+  <div class="modal-overlay" id="guildModal">
+    <div class="modal-box">
+      <h2>🏰 新しいギルド（店舗・チーム）作成</h2>
+      <div class="form-group">
+        <label>ギルド名（そのまま掲示板に表示されます）</label>
+        <input type="text" id="inputGuildName" placeholder="例：ソフトバンクみどり町支部" />
+      </div>
+      <div class="form-group">
+        <label>ギルマス（管理者）設定</label>
+        <input type="text" id="inputGuildMaster" readonly style="background:#e9dec9; font-weight:bold;" />
+        <p style="font-size:0.7rem; color:#6b5642; margin-top:4px;">※作成者が自動的にギルマス（管理者）に設定されます</p>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-cancel" onclick="closeModals()">やめる</button>
+        <button class="btn-save" id="saveGuildBtn">ギルドを設立する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- プレイヤー切替（テスト用）モーダル -->
+  <div class="modal-overlay" id="userModal">
+    <div class="modal-box">
+      <h2>👤 冒険者（スタッフ）切替テスト</h2>
+      <p style="font-size:0.76rem; color:#6b5642; margin-bottom:10px;">
+        上司（ギルマス）とスタッフの視点切り替え、およびどのアカウントでも個人Lvが共通反映される動作を確認できます。
+      </p>
+      <div class="form-group">
+        <label>操作する冒険者を選択</label>
+        <select id="userSelect">
+          <option value="こーちん">こーちん（店長・ギルマス候補）</option>
+          <option value="スタッフA（比嘉）">スタッフA（比嘉）</option>
+          <option value="スタッフB（金城）">スタッフB（金城）</option>
+        </select>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-cancel" onclick="closeModals()">閉じる</button>
+        <button class="btn-save" id="confirmUserBtn">切り替える</button>
       </div>
     </div>
   </div>
@@ -759,97 +822,103 @@
   <!-- レベルアップ演出モーダル -->
   <div class="modal-overlay" id="levelUpModal">
     <div class="levelup-box">
-      <div class="levelup-title">✨ LEVEL UP!! ✨</div>
-      <p style="font-size: 0.85rem; color: #b8d1c7;">経験値が貯まりレベルが上がった！</p>
-      <div class="levelup-lv" id="modalNewLv">Lv. 2</div>
-      <div class="levelup-rank" id="modalNewTitle">称号：一人前の冒険者</div>
-      <div>
-        <button class="btn-save" style="width: 100%; padding: 10px;" onclick="closeLevelUpModal()">よし、次へ！</button>
-      </div>
+      <div style="font-size:1.5rem; font-weight:900; color:var(--accent-gold);">✨ LEVEL UP!! ✨</div>
+      <p style="font-size:0.82rem; color:#b8d1c7; margin-top:6px;">全ギルド共通ランクが上昇した！</p>
+      <div style="font-size:2rem; font-weight:900; margin:10px 0;" id="modalNewLv">Lv. 2</div>
+      <div style="color:#ffe7a3; margin-bottom:16px;" id="modalNewTitle">称号：一人前の冒険者</div>
+      <button class="btn-save" style="width:100%; padding:10px;" onclick="closeModals()">よし、次へ！</button>
     </div>
   </div>
 
   <script>
-    /* ==========================================
-       1. PWA（ホーム画面アイコン・全画面起動）自動生成
-       ========================================== */
-    (function setupPWA() {
-      const svgIcon = `
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-          <rect width="512" height="512" rx="108" fill="#152b24"/>
-          <rect x="86" y="76" width="340" height="36" rx="18" fill="#cbb082"/>
-          <rect x="106" y="106" width="300" height="300" fill="#f6ebd5"/>
-          <rect x="86" y="400" width="340" height="36" rx="18" fill="#cbb082"/>
-          <text x="256" y="295" font-size="160" text-anchor="middle">⚔️</text>
-        </svg>
-      `.trim();
-      const iconUrl = "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(svgIcon)));
-      document.getElementById("appleTouchIcon").href = iconUrl;
+    const STORAGE_KEY = "isekai_guild_system_v1";
 
-      const manifest = {
-        name: "異世界ギルド・クエストボード",
-        short_name: "クエスト",
-        start_url: ".",
-        display: "standalone",
-        background_color: "#152b24",
-        theme_color: "#152b24",
-        icons: [
-          { src: iconUrl, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }
-        ]
-      };
-      const manifestBlob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
-      document.getElementById("pwaManifest").href = URL.createObjectURL(manifestBlob);
-    })();
-
-    /* ==========================================
-       2. クエスト＆冒険者データ管理
-       ========================================== */
-    const QUEST_STORAGE_KEY = "isekai_scroll_quests_v3";
-    const PLAYER_STORAGE_KEY = "isekai_player_status_v2";
-
-    const defaultQuests = [
-      {
-        id: 1,
-        rank: "★ 上位クエスト",
-        exp: 60,
-        title: "買い物",
-        tag: "買い物",
-        time: "いつでも",
-        completed: false,
-        rewardClaimed: false,
-        completedAt: null,
-        items: [
-          { text: "にんじん", done: false },
-          { text: "ジャガイモ", done: false },
-          { text: "肉", done: false }
-        ]
+    // 初期データ構造
+    const defaultState = {
+      currentUser: "こーちん",
+      mode: "private", // "private" | "business"
+      subTab: "active", // "active" | "completed" | "info"
+      activeGuildId: "guild_1",
+      // ⑤ 個人のランク・レベル・経験値は全ギルド・全モード共通
+      profiles: {
+        "こーちん": { level: 1, exp: 0, totalExp: 0, totalCleared: 0 },
+        "スタッフA（比嘉）": { level: 1, exp: 0, totalExp: 0, totalCleared: 0 },
+        "スタッフB（金城）": { level: 1, exp: 0, totalExp: 0, totalCleared: 0 }
       },
-      {
-        id: 2,
-        rank: "☆ 基本クエスト",
-        exp: 30,
-        title: "ジムに行く",
-        tag: "健康",
-        time: "いつでも",
-        completed: false,
-        rewardClaimed: false,
-        completedAt: null,
-        items: [
-          { text: "ベンチプレス 3セット", done: true },
-          { text: "プロテインを飲む", done: false }
-        ]
-      }
-    ];
-
-    let quests = JSON.parse(localStorage.getItem(QUEST_STORAGE_KEY)) || defaultQuests;
-    let player = JSON.parse(localStorage.getItem(PLAYER_STORAGE_KEY)) || {
-      level: 1,
-      exp: 0,
-      totalExp: 0,
-      totalCleared: 0,
-      urgentCleared: 0
+      // プライベートモード用クエスト
+      privateQuests: [
+        {
+          id: 101,
+          rank: "★ 上位クエスト",
+          exp: 60,
+          title: "買い物",
+          tag: "買い物",
+          completed: false,
+          rewardClaimed: false,
+          items: [
+            { text: "にんじん", done: false },
+            { text: "ジャガイモ", done: false },
+            { text: "肉", done: false }
+          ]
+        }
+      ],
+      // ①② ギルド（グループ）一覧
+      guilds: [
+        {
+          id: "guild_1",
+          name: "みどり町ショップ支部",
+          master: "こーちん",
+          members: ["こーちん", "スタッフA（比嘉）", "スタッフB（金城）"]
+        },
+        {
+          id: "guild_2",
+          name: "ローズタイム本店ギルド",
+          master: "スタッフA（比嘉）",
+          members: ["こーちん", "スタッフA（比嘉）"]
+        }
+      ],
+      // ③④ ギルド内共有クエスト
+      guildQuests: [
+        {
+          id: 201,
+          guildId: "guild_1",
+          rank: "⚡ 緊急クエスト",
+          exp: 100,
+          title: "週末キャンペーンPOPの設置",
+          tag: "店舗業務",
+          creator: "こーちん",
+          assignee: null, // 未受注（誰でも受注可能）
+          completed: false,
+          rewardClaimed: false,
+          items: [
+            { text: "入口スタンドの差し替え", done: false },
+            { text: "カウンター横チラシ補充", done: false }
+          ]
+        },
+        {
+          id: 202,
+          guildId: "guild_1",
+          rank: "☆ 基本クエスト",
+          exp: 30,
+          title: "デモ機（Pixel）の展示清掃",
+          tag: "店舗業務",
+          creator: "スタッフA（比嘉）", // 管理者以外も依頼作成可能
+          assignee: "スタッフB（金城）",
+          completed: false,
+          rewardClaimed: false,
+          items: [
+            { text: "画面の指紋拭き取り", done: true },
+            { text: "充電ケーブル確認", done: false }
+          ]
+        }
+      ]
     };
-    let currentFilter = "active";
+
+    let state = JSON.parse(localStorage.getItem(STORAGE_KEY)) || defaultState;
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
 
     function getNextLevelExp(lv) {
       return lv * 100;
@@ -864,179 +933,108 @@
       return "駆け出し冒険者";
     }
 
-    function saveAll() {
-      localStorage.setItem(QUEST_STORAGE_KEY, JSON.stringify(quests));
-      localStorage.setItem(PLAYER_STORAGE_KEY, JSON.stringify(player));
-    }
-
-    function updateStatusUI() {
-      const nextExp = getNextLevelExp(player.level);
-      const title = getAdventureTitle(player.level);
-      const pct = Math.min(100, Math.round((player.exp / nextExp) * 100));
-
-      document.getElementById("playerLv").textContent = `Lv. ${player.level}`;
-      document.getElementById("playerTitle").textContent = title;
-      document.getElementById("expText").textContent = `EXP ${player.exp} / ${nextExp}`;
-      document.getElementById("expBarFill").style.width = `${pct}%`;
-    }
-
-    function showToast(msg) {
-      const toast = document.getElementById("expToast");
-      toast.textContent = msg;
-      toast.classList.add("show");
-      setTimeout(() => toast.classList.remove("show"), 2000);
-    }
-
-    function gainExp(amount, isUrgent) {
-      player.exp += amount;
-      player.totalExp = (player.totalExp || 0) + amount;
-      player.totalCleared = (player.totalCleared || 0) + 1;
-      if (isUrgent) {
-        player.urgentCleared = (player.urgentCleared || 0) + 1;
+    function getCurrentProfile() {
+      if (!state.profiles[state.currentUser]) {
+        state.profiles[state.currentUser] = { level: 1, exp: 0, totalExp: 0, totalCleared: 0 };
       }
-
-      let leveledUp = false;
-      while (player.exp >= getNextLevelExp(player.level)) {
-        player.exp -= getNextLevelExp(player.level);
-        player.level += 1;
-        leveledUp = true;
-      }
-
-      saveAll();
-      updateStatusUI();
-
-      if (leveledUp) {
-        document.getElementById("modalNewLv").textContent = `Lv. ${player.level}`;
-        document.getElementById("modalNewTitle").textContent = `称号：${getAdventureTitle(player.level)}`;
-        document.getElementById("levelUpModal").classList.add("open");
-      } else {
-        showToast(`✨ +${amount} EXP 獲得！`);
-      }
+      return state.profiles[state.currentUser];
     }
 
-    window.closeLevelUpModal = function() {
-      document.getElementById("levelUpModal").classList.remove("open");
-    };
-
-    function getTagClass(tag) {
-      if (tag === "健康") return "health";
-      if (tag === "仕事") return "work";
-      return "";
+    function getActiveGuild() {
+      return state.guilds.find(g => g.id === state.activeGuildId) || state.guilds[0];
     }
 
     /* ==========================================
-       3. 実績（トロフィー）定義＆描画
+       ステータス＆ヘッダーUI更新
        ========================================== */
-    function getTrophies() {
-      const cleared = player.totalCleared || 0;
-      const urgent = player.urgentCleared || 0;
-      return [
-        {
-          icon: "🗡️",
-          name: "初めての依頼達成",
-          desc: "クエストを累計1回達成する",
-          unlocked: cleared >= 1
-        },
-        {
-          icon: "🛡️",
-          name: "一人前の証",
-          desc: "冒険者レベル Lv.2 に到達する",
-          unlocked: player.level >= 2
-        },
-        {
-          icon: "⚡",
-          name: "緊急事態の救世主",
-          desc: "⚡緊急クエストを1回達成する",
-          unlocked: urgent >= 1
-        },
-        {
-          icon: "🔥",
-          name: "ギルドの常連",
-          desc: "クエストを累計10回達成する",
-          unlocked: cleared >= 10
-        },
-        {
-          icon: "👑",
-          name: "ベテラン冒険者",
-          desc: "冒険者レベル Lv.5 に到達する",
-          unlocked: player.level >= 5
-        },
-        {
-          icon: "🐉",
-          name: "伝説の英雄",
-          desc: "冒険者レベル Lv.10 に到達する",
-          unlocked: player.level >= 10
-        }
-      ];
-    }
+    function renderTopUI() {
+      const profile = getCurrentProfile();
+      const nextExp = getNextLevelExp(profile.level);
+      const pct = Math.min(100, Math.round((profile.exp / nextExp) * 100));
 
-    function renderAchievements() {
-      const listEl = document.getElementById("questList");
-      const trophies = getTrophies();
-      const unlockedCount = trophies.filter(t => t.unlocked).length;
+      document.getElementById("playerLv").textContent = `Lv. ${profile.level}`;
+      document.getElementById("playerTitle").textContent = getAdventureTitle(profile.level);
+      document.getElementById("switchUserBtn").textContent = `👤 ${state.currentUser}`;
+      document.getElementById("expText").textContent = `EXP ${profile.exp} / ${nextExp}`;
+      document.getElementById("expBarFill").style.width = `${pct}%`;
 
-      listEl.innerHTML = `
-        <article class="scroll-card">
-          <div class="scroll-roll"></div>
-          <div class="scroll-body">
-            <div class="quest-meta-top">
-              <span class="rank-badge high">🏆 ギルド戦績・称号一覧</span>
-              <span>解除 ${unlockedCount} / ${trophies.length}</span>
-            </div>
-            <h2 class="quest-title">冒険者の歩み</h2>
+      // モードボタン
+      document.querySelectorAll(".mode-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.mode === state.mode);
+      });
 
-            <div class="stats-grid">
-              <div class="stat-box">
-                <div class="stat-num">${player.totalCleared || 0}</div>
-                <div class="stat-label">累計達成数</div>
-              </div>
-              <div class="stat-box">
-                <div class="stat-num">${player.totalExp || 0}</div>
-                <div class="stat-label">総獲得EXP</div>
-              </div>
-              <div class="stat-box">
-                <div class="stat-num">Lv.${player.level}</div>
-                <div class="stat-label">現在レベル</div>
-              </div>
-            </div>
+      const isBiz = state.mode === "business";
+      document.body.classList.toggle("biz-theme", isBiz);
+      document.getElementById("guildBar").style.display = isBiz ? "block" : "none";
 
-            <div class="trophy-list">
-              ${trophies.map(t => `
-                <div class="trophy-item ${t.unlocked ? "" : "locked"}">
-                  <div class="trophy-icon">${t.icon}</div>
-                  <div class="trophy-info">
-                    <div class="trophy-name">${t.name}</div>
-                    <div class="trophy-desc">${t.desc}</div>
-                  </div>
-                  <span class="trophy-status ${t.unlocked ? "unlocked" : "locked"}">
-                    ${t.unlocked ? "獲得済" : "未解除"}
-                  </span>
-                </div>
-              `).join("")}
-            </div>
-          </div>
-          <div class="scroll-roll"></div>
-        </article>
+      if (isBiz) {
+        const guild = getActiveGuild();
+        const selectEl = document.getElementById("guildSelect");
+        selectEl.innerHTML = state.guilds.map(g =>
+          `<option value="${g.id}" ${g.id === guild.id ? "selected" : ""}>🏰 ${escapeHtml(g.name)}</option>`
+        ).join("");
+
+        const isMaster = guild.master === state.currentUser;
+        document.getElementById("guildMasterLabel").textContent = `👑 ギルマス：${guild.master}`;
+        const roleBadge = document.getElementById("myRoleBadge");
+        roleBadge.textContent = isMaster ? "👑 あなたはギルマス" : "⚔️ あなたは冒険者";
+        roleBadge.className = `role-pill ${isMaster ? "master" : "member"}`;
+
+        // ① 作成したギルド名で表示
+        document.getElementById("boardTitle").textContent = `🏰 ${guild.name}`;
+        document.getElementById("boardSub").textContent = "ギルドメンバー全員で依頼を共有・攻略！";
+        document.getElementById("openModalBtn").textContent = "＋ ギルドに依頼を出す";
+      } else {
+        document.getElementById("boardTitle").textContent = "📜 プライベートボード";
+        document.getElementById("boardSub").textContent = "個人の依頼をこなしてランクアップ！";
+        document.getElementById("openModalBtn").textContent = "＋ クエスト受注";
+      }
+
+      // サブタブ描画
+      const thirdTabLabel = isBiz ? "👥メンバー" : "🏆実績";
+      document.getElementById("subTabs").innerHTML = `
+        <button class="tab-btn ${state.subTab === "active" ? "active" : ""}" onclick="setSubTab('active')">受注中</button>
+        <button class="tab-btn ${state.subTab === "completed" ? "active" : ""}" onclick="setSubTab('completed')">達成済</button>
+        <button class="tab-btn ${state.subTab === "info" ? "active" : ""}" onclick="setSubTab('info')">${thirdTabLabel}</button>
       `;
     }
 
+    window.setSubTab = function(tab) {
+      state.subTab = tab;
+      saveState();
+      renderAll();
+    };
+
     /* ==========================================
-       4. クエスト一覧描画
+       メインリスト描画
        ========================================== */
-    function renderQuests() {
-      if (currentFilter === "achievements") {
-        renderAchievements();
+    function renderMainList() {
+      const listEl = document.getElementById("questList");
+      const isBiz = state.mode === "business";
+
+      // 3つ目のタブ（実績 or ギルドメンバー）
+      if (state.subTab === "info") {
+        if (isBiz) {
+          renderGuildMembers(listEl);
+        } else {
+          renderPrivateStats(listEl);
+        }
         return;
       }
 
-      const listEl = document.getElementById("questList");
-      const filtered = quests.filter(q => currentFilter === "completed" ? q.completed : !q.completed);
+      const sourceList = isBiz
+        ? state.guildQuests.filter(q => q.guildId === getActiveGuild().id)
+        : state.privateQuests;
+
+      const filtered = sourceList.filter(q =>
+        state.subTab === "completed" ? q.completed : !q.completed
+      );
 
       if (filtered.length === 0) {
         listEl.innerHTML = `<div class="empty-state">${
-          currentFilter === "active"
-            ? "今受注してるクエストはないさーね。<br>下のボタンから新しい依頼を貼り出しなさいよ！"
-            : "まだ達成したクエストはないみたいだね。"
+          state.subTab === "active"
+            ? "現在貼り出されている依頼はないさーね。<br>下のボタンから新しいクエストを出しなさいよ！"
+            : "まだ達成済みのクエストはないみたいだね。"
         }</div>`;
         return;
       }
@@ -1047,7 +1045,7 @@
         const isHigh = q.rank.includes("上位") || q.rank.includes("緊急");
 
         return `
-          <article class="scroll-card ${q.completed ? "completed" : ""}">
+          <article class="scroll-card">
             <div class="scroll-roll"></div>
             <div class="scroll-body">
               ${q.completed ? `<div class="stamp-clear">QUEST CLEAR</div>` : ""}
@@ -1056,15 +1054,23 @@
                   <span class="rank-badge ${isHigh ? "high" : ""}">${q.rank}</span>
                   <span class="exp-reward-badge">+${q.exp} EXP</span>
                 </div>
-                <button class="delete-btn" onclick="deleteQuest(${q.id})" title="クエスト破棄">🗑 破棄</button>
+                <button class="delete-btn" onclick="deleteQuest(${q.id})">🗑 破棄</button>
               </div>
+
               <h2 class="quest-title">${escapeHtml(q.title)}</h2>
+
+              ${isBiz ? `
+                <div class="biz-people-box">
+                  <span>📣 依頼者：<strong>${escapeHtml(q.creator)}</strong></span>
+                  <span class="assignee-badge ${q.assignee ? "" : "unassigned"}">
+                    ${q.assignee ? `⚔️ 担当：${escapeHtml(q.assignee)}` : "✋ 受注者募集中"}
+                  </span>
+                </div>
+              ` : ""}
 
               ${totalCount > 0 ? `
                 <div class="condition-box">
-                  <div class="condition-header">
-                    <span>クエスト目標 ${doneCount}/${totalCount}</span>
-                  </div>
+                  <div class="condition-header">クエスト目標 ${doneCount}/${totalCount}</div>
                   <ul class="checklist">
                     ${q.items.map((item, idx) => `
                       <li class="${item.done ? "done" : ""}" onclick="toggleItem(${q.id}, ${idx})">
@@ -1077,17 +1083,22 @@
               ` : ""}
 
               <div class="tag-row">
-                <span class="tag-pill ${getTagClass(q.tag)}">${q.tag}</span>
-                <span class="time-label">🕒 ${q.completed && q.completedAt ? q.completedAt + " 達成" : q.time}</span>
+                <span class="tag-pill">${q.tag}</span>
               </div>
 
               <div class="action-buttons">
                 <button class="btn-action btn-complete" onclick="toggleComplete(${q.id})">
-                  ${q.completed ? "↩ 再受注する" : "✓ クエスト達成"}
+                  ${q.completed ? "↩ ボードに戻す" : "✓ クエスト達成"}
                 </button>
-                <button class="btn-action btn-postpone" onclick="moveToBottom(${q.id})">
-                  ⏳ 後回し
-                </button>
+                ${isBiz && !q.completed ? `
+                  <button class="btn-action btn-claim" onclick="claimQuest(${q.id})">
+                    ${q.assignee === state.currentUser ? "🔄 担当を降りる" : "✋ 自分が受注する"}
+                  </button>
+                ` : `
+                  <button class="btn-action btn-postpone" onclick="moveToBottom(${q.id})">
+                    ⏳ 後回し
+                  </button>
+                `}
               </div>
             </div>
             <div class="scroll-roll"></div>
@@ -1096,68 +1107,201 @@
       }).join("");
     }
 
-    function escapeHtml(str) {
-      return str.replace(/[&<>"']/g, m => ({
-        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-      }[m]));
+    function renderGuildMembers(listEl) {
+      const guild = getActiveGuild();
+      listEl.innerHTML = `
+        <article class="scroll-card">
+          <div class="scroll-roll"></div>
+          <div class="scroll-body">
+            <div class="quest-meta-top">
+              <span class="rank-badge high">🏰 ギルド名簿・共通ランク</span>
+              <span>${guild.members.length}名在籍</span>
+            </div>
+            <h2 class="quest-title">${escapeHtml(guild.name)} メンバー</h2>
+            <p style="font-size:0.74rem; color:#6b5642; margin-bottom:12px;">
+              ※各メンバーのLv・称号は他ギルドやプライベートでの達成分もすべて合算反映されます。
+            </p>
+            ${guild.members.map(memberName => {
+              const p = state.profiles[memberName] || { level: 1, exp: 0, totalCleared: 0 };
+              const isMaster = guild.master === memberName;
+              return `
+                <div class="member-row">
+                  <div>
+                    <div style="font-weight:bold; font-size:0.9rem;">
+                      ${isMaster ? "👑" : "⚔️"} ${escapeHtml(memberName)}
+                    </div>
+                    <div style="font-size:0.72rem; color:#6b5642;">
+                      ${getAdventureTitle(p.level)}（累計達成 ${p.totalCleared}件）
+                    </div>
+                  </div>
+                  <div style="text-align:right;">
+                    <div style="font-weight:900; color:#8a5a10; font-size:1rem;">Lv.${p.level}</div>
+                    <div style="font-size:0.68rem; color:#6b5642;">${isMaster ? "ギルマス" : "冒険者"}</div>
+                  </div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+          <div class="scroll-roll"></div>
+        </article>
+      `;
     }
 
-    window.toggleItem = function(questId, itemIdx) {
-      const q = quests.find(q => q.id === questId);
+    function renderPrivateStats(listEl) {
+      const p = getCurrentProfile();
+      listEl.innerHTML = `
+        <article class="scroll-card">
+          <div class="scroll-roll"></div>
+          <div class="scroll-body">
+            <div class="quest-meta-top">
+              <span class="rank-badge high">🏆 冒険者戦績（全モード共通）</span>
+            </div>
+            <h2 class="quest-title">${escapeHtml(state.currentUser)} の記録</h2>
+            <div class="stats-grid">
+              <div class="stat-box">
+                <div class="stat-num">${p.totalCleared}</div>
+                <div class="stat-label">総達成クエスト</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-num">${p.totalExp}</div>
+                <div class="stat-label">累計獲得EXP</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-num">Lv.${p.level}</div>
+                <div class="stat-label">共通レベル</div>
+              </div>
+            </div>
+            <p style="font-size:0.78rem; color:#5c4936; line-height:1.5;">
+              プライベートモードで片付けた買い物も、ビジネスモードで達成した店舗クエストも、すべて同じ経験値として蓄積されるさーね！
+            </p>
+          </div>
+          <div class="scroll-roll"></div>
+        </article>
+      `;
+    }
+
+    /* ==========================================
+       アクション処理
+       ========================================== */
+    function getTargetQuestList() {
+      return state.mode === "business" ? state.guildQuests : state.privateQuests;
+    }
+
+    window.toggleItem = function(id, idx) {
+      const q = getTargetQuestList().find(item => item.id === id);
       if (!q) return;
-      q.items[itemIdx].done = !q.items[itemIdx].done;
-      saveAll();
-      renderQuests();
+      q.items[idx].done = !q.items[idx].done;
+      saveState();
+      renderAll();
     };
 
-    window.toggleComplete = function(questId) {
-      const q = quests.find(q => q.id === questId);
+    window.claimQuest = function(id) {
+      const q = state.guildQuests.find(item => item.id === id);
+      if (!q) return;
+      q.assignee = q.assignee === state.currentUser ? null : state.currentUser;
+      saveState();
+      renderAll();
+    };
+
+    window.toggleComplete = function(id) {
+      const q = getTargetQuestList().find(item => item.id === id);
       if (!q) return;
       q.completed = !q.completed;
 
-      if (q.completed) {
-        const now = new Date();
-        q.completedAt = `${now.getMonth() + 1}/${now.getDate()}`;
+      if (q.completed && state.mode === "business" && !q.assignee) {
+        q.assignee = state.currentUser;
       }
 
       if (q.completed && !q.rewardClaimed) {
         q.rewardClaimed = true;
-        gainExp(q.exp, q.rank.includes("緊急"));
+        gainExp(q.exp);
       } else {
-        saveAll();
+        saveState();
       }
-      renderQuests();
+      renderAll();
     };
 
-    window.moveToBottom = function(questId) {
-      const idx = quests.findIndex(q => q.id === questId);
+    window.moveToBottom = function(id) {
+      const list = getTargetQuestList();
+      const idx = list.findIndex(item => item.id === id);
       if (idx === -1) return;
-      const [item] = quests.splice(idx, 1);
-      quests.push(item);
-      saveAll();
-      renderQuests();
+      const [item] = list.splice(idx, 1);
+      list.push(item);
+      saveState();
+      renderAll();
     };
 
-    window.deleteQuest = function(questId) {
-      quests = quests.filter(q => q.id !== questId);
-      saveAll();
-      renderQuests();
+    window.deleteQuest = function(id) {
+      if (state.mode === "business") {
+        state.guildQuests = state.guildQuests.filter(q => q.id !== id);
+      } else {
+        state.privateQuests = state.privateQuests.filter(q => q.id !== id);
+      }
+      saveState();
+      renderAll();
     };
 
-    // タブ切り替え
-    document.querySelectorAll(".tab-btn").forEach(btn => {
+    function gainExp(amount) {
+      const p = getCurrentProfile();
+      p.exp += amount;
+      p.totalExp += amount;
+      p.totalCleared += 1;
+
+      let leveledUp = false;
+      while (p.exp >= getNextLevelExp(p.level)) {
+        p.exp -= getNextLevelExp(p.level);
+        p.level += 1;
+        leveledUp = true;
+      }
+
+      saveState();
+      if (leveledUp) {
+        document.getElementById("modalNewLv").textContent = `Lv. ${p.level}`;
+        document.getElementById("modalNewTitle").textContent = `称号：${getAdventureTitle(p.level)}`;
+        document.getElementById("levelUpModal").classList.add("open");
+      } else {
+        const toast = document.getElementById("expToast");
+        toast.textContent = `✨ ${state.currentUser} に +${amount} EXP！`;
+        toast.classList.add("show");
+        setTimeout(() => toast.classList.remove("show"), 2000);
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    window.closeModals = function() {
+      document.querySelectorAll(".modal-overlay").forEach(m => m.classList.remove("open"));
+    };
+
+    /* ==========================================
+       イベント登録
+       ========================================== */
+    document.querySelectorAll(".mode-btn").forEach(btn => {
       btn.addEventListener("click", () => {
-        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        currentFilter = btn.dataset.filter;
-        renderQuests();
+        state.mode = btn.dataset.mode;
+        state.subTab = "active";
+        saveState();
+        renderAll();
       });
     });
 
-    // モーダル制御
-    const modal = document.getElementById("modalOverlay");
-    document.getElementById("openModalBtn").onclick = () => modal.classList.add("open");
-    document.getElementById("closeModalBtn").onclick = () => modal.classList.remove("open");
+    document.getElementById("guildSelect").addEventListener("change", (e) => {
+      state.activeGuildId = e.target.value;
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById("openModalBtn").onclick = () => {
+      const isBiz = state.mode === "business";
+      document.getElementById("questModalTitle").textContent = isBiz
+        ? `🏰 ${getActiveGuild().name} に依頼を出す`
+        : "📜 プライベートクエスト作成";
+      document.getElementById("questModal").classList.add("open");
+    };
 
     document.getElementById("saveQuestBtn").onclick = () => {
       const title = document.getElementById("inputTitle").value.trim();
@@ -1167,33 +1311,89 @@
       const rank = rankSelect.value;
       const exp = Number(rankSelect.selectedOptions[0].dataset.exp || 30);
       const tag = document.getElementById("inputTag").value;
-      const rawItems = document.getElementById("inputItems").value
+      const items = document.getElementById("inputItems").value
         .split("\n")
-        .map(line => line.trim())
-        .filter(Boolean);
+        .map(s => s.trim())
+        .filter(Boolean)
+        .map(text => ({ text, done: false }));
 
-      quests.unshift({
-        id: Date.now(),
-        rank,
-        exp,
-        title,
-        tag,
-        time: "いつでも",
-        completed: false,
-        rewardClaimed: false,
-        completedAt: null,
-        items: rawItems.map(text => ({ text, done: false }))
-      });
+      if (state.mode === "business") {
+        state.guildQuests.unshift({
+          id: Date.now(),
+          guildId: getActiveGuild().id,
+          rank,
+          exp,
+          title,
+          tag,
+          creator: state.currentUser,
+          assignee: null,
+          completed: false,
+          rewardClaimed: false,
+          items
+        });
+      } else {
+        state.privateQuests.unshift({
+          id: Date.now(),
+          rank,
+          exp,
+          title,
+          tag,
+          completed: false,
+          rewardClaimed: false,
+          items
+        });
+      }
 
       document.getElementById("inputTitle").value = "";
       document.getElementById("inputItems").value = "";
-      modal.classList.remove("open");
-      saveAll();
-      renderQuests();
+      closeModals();
+      saveState();
+      renderAll();
     };
 
-    updateStatusUI();
-    renderQuests();
+    // ①② ギルド新規作成
+    document.getElementById("openGuildModalBtn").onclick = () => {
+      document.getElementById("inputGuildMaster").value = `👑 ${state.currentUser}（管理者）`;
+      document.getElementById("guildModal").classList.add("open");
+    };
+
+    document.getElementById("saveGuildBtn").onclick = () => {
+      const name = document.getElementById("inputGuildName").value.trim();
+      if (!name) return alert("ギルド名を入れなさいよね！");
+
+      const newId = "guild_" + Date.now();
+      state.guilds.push({
+        id: newId,
+        name,
+        master: state.currentUser,
+        members: ["こーちん", "スタッフA（比嘉）", "スタッフB（金城）"]
+      });
+      state.activeGuildId = newId;
+      document.getElementById("inputGuildName").value = "";
+      closeModals();
+      saveState();
+      renderAll();
+    };
+
+    // プレイヤー切替
+    document.getElementById("switchUserBtn").onclick = () => {
+      document.getElementById("userSelect").value = state.currentUser;
+      document.getElementById("userModal").classList.add("open");
+    };
+
+    document.getElementById("confirmUserBtn").onclick = () => {
+      state.currentUser = document.getElementById("userSelect").value;
+      closeModals();
+      saveState();
+      renderAll();
+    };
+
+    function renderAll() {
+      renderTopUI();
+      renderMainList();
+    }
+
+    renderAll();
   </script>
 </body>
 </html>
