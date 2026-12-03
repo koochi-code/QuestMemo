@@ -1,0 +1,1199 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>異世界ギルド・クエストボード</title>
+
+  <!-- スマホPWA（ホーム画面追加・全画面表示）設定 -->
+  <meta name="theme-color" content="#152b24" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="クエストボード" />
+  <link id="pwaManifest" rel="manifest" />
+  <link id="appleTouchIcon" rel="apple-touch-icon" />
+
+  <style>
+    :root {
+      --bg-dark: #152b24;
+      --bg-panel: #1d3930;
+      --parchment-light: #f6ebd5;
+      --parchment-mid: #ead7b7;
+      --parchment-dark: #cbb082;
+      --roll-highlight: #fff6e5;
+      --roll-shadow: #9b7d4e;
+      --ink-main: #2d2116;
+      --ink-sub: #6b5642;
+      --accent-gold: #e5b84b;
+      --exp-green: #58c472;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      background-image: radial-gradient(circle at top, #1f3f35 0%, #10211b 100%);
+      color: #f4efe6;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 16px 12px 95px;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 440px;
+    }
+
+    /* 冒険者ステータス（EXP・レベル）バー */
+    .status-card {
+      background: linear-gradient(135deg, #1b352c 0%, #11231d 100%);
+      border: 1.5px solid #486e5f;
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    }
+
+    .status-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 6px;
+    }
+
+    .lv-badge {
+      font-size: 1.15rem;
+      font-weight: 900;
+      color: var(--accent-gold);
+      letter-spacing: 0.04em;
+    }
+
+    .rank-title {
+      font-size: 0.78rem;
+      color: #cde0d7;
+      background: rgba(255, 255, 255, 0.08);
+      padding: 2px 8px;
+      border-radius: 10px;
+    }
+
+    .exp-info {
+      font-size: 0.72rem;
+      color: #9cb5aa;
+    }
+
+    .exp-bar-bg {
+      width: 100%;
+      height: 10px;
+      background: #0b1713;
+      border-radius: 6px;
+      overflow: hidden;
+      border: 1px solid #2d4c40;
+    }
+
+    .exp-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #3ea859 0%, #7ce896 100%);
+      transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* ヘッダー */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      padding: 0 2px;
+      gap: 8px;
+    }
+
+    header h1 {
+      font-size: 1.18rem;
+      letter-spacing: 0.03em;
+      color: #f3e6cc;
+    }
+
+    header p {
+      font-size: 0.68rem;
+      color: #9cb5aa;
+      margin-top: 2px;
+    }
+
+    .tab-group {
+      display: flex;
+      gap: 3px;
+      background: #0e1d18;
+      padding: 4px;
+      border-radius: 20px;
+      border: 1px solid #2c4f43;
+      flex-shrink: 0;
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: none;
+      color: #9cb5aa;
+      font-size: 0.72rem;
+      padding: 5px 10px;
+      border-radius: 16px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: 0.2s;
+    }
+
+    .tab-btn.active {
+      background: var(--accent-gold);
+      color: #2b1e10;
+    }
+
+    /* スクロール（羊皮紙）カード */
+    .quest-list {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .scroll-card {
+      position: relative;
+      margin: 6px 6px;
+      filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.45));
+      transition: transform 0.2s ease, opacity 0.25s ease;
+    }
+
+    .scroll-roll {
+      height: 16px;
+      margin: 0 -8px;
+      border-radius: 8px;
+      background: linear-gradient(
+        180deg,
+        var(--roll-shadow) 0%,
+        var(--roll-highlight) 30%,
+        var(--parchment-mid) 65%,
+        #7c6138 100%
+      );
+      position: relative;
+      z-index: 2;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35);
+    }
+
+    .scroll-roll::before,
+    .scroll-roll::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      width: 6px;
+      height: 12px;
+      background: #5c4524;
+      border-radius: 3px;
+    }
+    .scroll-roll::before { left: 3px; }
+    .scroll-roll::after { right: 3px; }
+
+    .scroll-body {
+      background: linear-gradient(180deg, #e7d3b0 0%, var(--parchment-light) 8%, var(--parchment-light) 92%, #dfd0b2 100%);
+      color: var(--ink-main);
+      padding: 14px 16px;
+      border-left: 1px solid #c5a878;
+      border-right: 1px solid #c5a878;
+      position: relative;
+    }
+
+    .quest-meta-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.72rem;
+      color: var(--ink-sub);
+      margin-bottom: 6px;
+    }
+
+    .meta-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .rank-badge {
+      background: #e6cf9c;
+      border: 1px solid #c5a668;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-weight: bold;
+      color: #4a3518;
+    }
+
+    .rank-badge.high {
+      background: #f0c96b;
+      border-color: #b88b28;
+    }
+
+    .exp-reward-badge {
+      background: #3d6b4c;
+      color: #f2fff6;
+      font-weight: bold;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 0.7rem;
+    }
+
+    .delete-btn {
+      background: none;
+      border: none;
+      color: #8c735a;
+      font-size: 0.8rem;
+      cursor: pointer;
+      padding: 2px 6px;
+    }
+
+    .delete-btn:hover {
+      color: #b83b3b;
+    }
+
+    .quest-title {
+      font-size: 1.15rem;
+      font-weight: bold;
+      margin-bottom: 10px;
+      color: #23180e;
+    }
+
+    .condition-box {
+      background: rgba(232, 214, 181, 0.55);
+      border: 1px solid #d4bc94;
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+
+    .condition-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.72rem;
+      color: var(--ink-sub);
+      margin-bottom: 8px;
+    }
+
+    .checklist {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .checklist li {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.88rem;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .checklist input[type="checkbox"] {
+      appearance: none;
+      width: 17px;
+      height: 17px;
+      border: 1.5px solid #9c8262;
+      border-radius: 4px;
+      background: #fbf5e8;
+      cursor: pointer;
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .checklist input[type="checkbox"]:checked {
+      background: #6e9e56;
+      border-color: #4e753b;
+    }
+
+    .checklist input[type="checkbox"]:checked::after {
+      content: "✓";
+      color: white;
+      font-size: 12px;
+      font-weight: bold;
+      position: absolute;
+      top: -1px;
+      left: 3px;
+    }
+
+    .checklist li.done span {
+      text-decoration: line-through;
+      color: #8c7864;
+    }
+
+    .tag-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      font-size: 0.72rem;
+    }
+
+    .tag-pill {
+      background: #e59a6c;
+      color: #3d1d0a;
+      font-weight: bold;
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+
+    .tag-pill.health { background: #8ecfc2; color: #0e3830; }
+    .tag-pill.work { background: #a5b8e8; color: #162447; }
+
+    .time-label {
+      color: var(--ink-sub);
+    }
+
+    .action-buttons {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      border-top: 1px dashed #cbb289;
+      padding-top: 10px;
+    }
+
+    .btn-action {
+      border: 1px solid rgba(0, 0, 0, 0.15);
+      border-radius: 8px;
+      padding: 8px;
+      font-size: 0.82rem;
+      font-weight: bold;
+      cursor: pointer;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 4px;
+      transition: transform 0.1s;
+    }
+
+    .btn-action:active {
+      transform: scale(0.97);
+    }
+
+    .btn-complete {
+      background: var(--accent-gold);
+      color: #2c1e0c;
+    }
+
+    .btn-postpone {
+      background: #ede0c9;
+      color: #5c4936;
+    }
+
+    .scroll-card.completed {
+      opacity: 0.82;
+    }
+
+    .stamp-clear {
+      position: absolute;
+      top: 16px;
+      right: 18px;
+      border: 2.5px solid #c93b2b;
+      color: #c93b2b;
+      font-weight: 900;
+      font-size: 0.82rem;
+      padding: 2px 8px;
+      border-radius: 6px;
+      transform: rotate(-10deg);
+      letter-spacing: 0.08em;
+      pointer-events: none;
+    }
+
+    /* 実績ページ（戦績サマリー＆トロフィー一覧） */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .stat-box {
+      background: rgba(232, 214, 181, 0.7);
+      border: 1px solid #c5a878;
+      border-radius: 8px;
+      padding: 10px 6px;
+      text-align: center;
+    }
+
+    .stat-num {
+      font-size: 1.2rem;
+      font-weight: 900;
+      color: #3a230b;
+    }
+
+    .stat-label {
+      font-size: 0.68rem;
+      color: var(--ink-sub);
+      margin-top: 2px;
+    }
+
+    .trophy-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .trophy-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid #cbb289;
+      background: #fbf3e4;
+      transition: 0.2s;
+    }
+
+    .trophy-item.locked {
+      opacity: 0.52;
+      background: #e3d3b8;
+      filter: grayscale(0.8);
+    }
+
+    .trophy-icon {
+      font-size: 1.65rem;
+      width: 40px;
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #ebd7b3;
+      border-radius: 50%;
+      border: 1.5px solid #bfa06a;
+      flex-shrink: 0;
+    }
+
+    .trophy-item:not(.locked) .trophy-icon {
+      background: linear-gradient(135deg, #ffe699 0%, #e0ab36 100%);
+      border-color: #9e7116;
+    }
+
+    .trophy-info {
+      flex: 1;
+    }
+
+    .trophy-name {
+      font-size: 0.92rem;
+      font-weight: bold;
+      color: #26180a;
+    }
+
+    .trophy-desc {
+      font-size: 0.74rem;
+      color: var(--ink-sub);
+      margin-top: 2px;
+    }
+
+    .trophy-status {
+      font-size: 0.7rem;
+      font-weight: bold;
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+
+    .trophy-status.unlocked {
+      background: #d9a436;
+      color: #291a08;
+    }
+
+    .trophy-status.locked {
+      background: #cbb89a;
+      color: #5c4c38;
+    }
+
+    /* 下部ボタン */
+    .fab-add {
+      position: fixed;
+      bottom: 22px;
+      right: 50%;
+      transform: translateX(50%);
+      background: linear-gradient(180deg, #f3ca63 0%, #d9a436 100%);
+      color: #291a08;
+      border: 2px solid #fff0c2;
+      border-radius: 30px;
+      padding: 12px 26px;
+      font-size: 0.95rem;
+      font-weight: bold;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
+      cursor: pointer;
+      z-index: 20;
+    }
+
+    /* モーダル共通 */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 17, 14, 0.82);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 400px;
+      background: var(--parchment-light);
+      color: var(--ink-main);
+      border-radius: 14px;
+      padding: 18px;
+      border: 3px solid #b5945b;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
+    }
+
+    .modal-box h2 {
+      font-size: 1.1rem;
+      margin-bottom: 12px;
+      border-bottom: 1px solid #cbb289;
+      padding-bottom: 6px;
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: bold;
+      margin-bottom: 4px;
+      color: var(--ink-sub);
+    }
+
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #bfa375;
+      border-radius: 8px;
+      background: #fffaf0;
+      color: var(--ink-main);
+      font-size: 0.9rem;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .btn-cancel {
+      background: #d8c6a8;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-weight: bold;
+      color: #4a3a28;
+      cursor: pointer;
+    }
+
+    .btn-save {
+      background: #d9a436;
+      border: none;
+      padding: 8px 18px;
+      border-radius: 8px;
+      font-weight: bold;
+      color: #291a08;
+      cursor: pointer;
+    }
+
+    /* レベルアップ演出ポップアップ */
+    .levelup-box {
+      text-align: center;
+      background: radial-gradient(circle, #2a4d40 0%, #13261f 100%);
+      color: #fff6df;
+      border: 3px solid var(--accent-gold);
+      border-radius: 18px;
+      padding: 26px 20px;
+      max-width: 340px;
+      width: 100%;
+      box-shadow: 0 0 35px rgba(229, 184, 75, 0.55);
+      animation: popIn 0.35s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.7); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .levelup-title {
+      font-size: 1.6rem;
+      font-weight: 900;
+      color: var(--accent-gold);
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+      margin-bottom: 8px;
+      letter-spacing: 0.08em;
+    }
+
+    .levelup-lv {
+      font-size: 2.1rem;
+      font-weight: 900;
+      margin: 10px 0;
+      color: #ffffff;
+    }
+
+    .levelup-rank {
+      display: inline-block;
+      background: rgba(229, 184, 75, 0.2);
+      border: 1px solid var(--accent-gold);
+      color: #ffe7a3;
+      padding: 4px 14px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      margin-bottom: 18px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 16px;
+      color: #9cb5aa;
+      font-size: 0.9rem;
+    }
+
+    /* 獲得EXPトースト通知 */
+    .exp-toast {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-80px);
+      background: #234739;
+      border: 1.5px solid var(--accent-gold);
+      color: #ffe8a3;
+      padding: 8px 18px;
+      border-radius: 24px;
+      font-weight: bold;
+      font-size: 0.85rem;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+      z-index: 60;
+      transition: transform 0.3s ease;
+    }
+
+    .exp-toast.show {
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div id="expToast" class="exp-toast">+30 EXP 獲得！</div>
+
+  <div class="app-container">
+    <!-- ステータスバー -->
+    <section class="status-card">
+      <div class="status-top">
+        <div>
+          <span class="lv-badge" id="playerLv">Lv. 1</span>
+          <span class="rank-title" id="playerTitle">駆け出し冒険者</span>
+        </div>
+        <span class="exp-info" id="expText">EXP 0 / 100</span>
+      </div>
+      <div class="exp-bar-bg">
+        <div class="exp-bar-fill" id="expBarFill"></div>
+      </div>
+    </section>
+
+    <header>
+      <div>
+        <h1>📜 クエストボード</h1>
+        <p>依頼をこなしてランクアップ！</p>
+      </div>
+      <div class="tab-group">
+        <button class="tab-btn active" data-filter="active">受注中</button>
+        <button class="tab-btn" data-filter="completed">達成済</button>
+        <button class="tab-btn" data-filter="achievements">🏆実績</button>
+      </div>
+    </header>
+
+    <main id="questList" class="quest-list"></main>
+  </div>
+
+  <button class="fab-add" id="openModalBtn">＋ クエスト受注</button>
+
+  <!-- 新規クエスト作成モーダル -->
+  <div class="modal-overlay" id="modalOverlay">
+    <div class="modal-box">
+      <h2>新規クエスト受注</h2>
+      <div class="form-group">
+        <label>クエスト名</label>
+        <input type="text" id="inputTitle" placeholder="例：晩ごはんの食材調達" />
+      </div>
+      <div class="form-group">
+        <label>クエスト難易度（報酬EXP） / カテゴリ</label>
+        <div style="display: flex; gap: 8px;">
+          <select id="inputRank">
+            <option value="☆ 基本クエスト" data-exp="30" selected>☆ 基本 (+30 EXP)</option>
+            <option value="★ 上位クエスト" data-exp="60">★ 上位 (+60 EXP)</option>
+            <option value="⚡ 緊急クエスト" data-exp="100">⚡ 緊急 (+100 EXP)</option>
+          </select>
+          <select id="inputTag">
+            <option value="買い物">買い物</option>
+            <option value="健康">健康</option>
+            <option value="仕事">仕事</option>
+            <option value="日常">日常</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>クエスト目標（改行でチェックリスト化）</label>
+        <textarea id="inputItems" rows="4" placeholder="にんじん&#10;ジャガイモ&#10;お肉"></textarea>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-cancel" id="closeModalBtn">やめる</button>
+        <button class="btn-save" id="saveQuestBtn">掲示板に貼り出す</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- レベルアップ演出モーダル -->
+  <div class="modal-overlay" id="levelUpModal">
+    <div class="levelup-box">
+      <div class="levelup-title">✨ LEVEL UP!! ✨</div>
+      <p style="font-size: 0.85rem; color: #b8d1c7;">経験値が貯まりレベルが上がった！</p>
+      <div class="levelup-lv" id="modalNewLv">Lv. 2</div>
+      <div class="levelup-rank" id="modalNewTitle">称号：一人前の冒険者</div>
+      <div>
+        <button class="btn-save" style="width: 100%; padding: 10px;" onclick="closeLevelUpModal()">よし、次へ！</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ==========================================
+       1. PWA（ホーム画面アイコン・全画面起動）自動生成
+       ========================================== */
+    (function setupPWA() {
+      const svgIcon = `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+          <rect width="512" height="512" rx="108" fill="#152b24"/>
+          <rect x="86" y="76" width="340" height="36" rx="18" fill="#cbb082"/>
+          <rect x="106" y="106" width="300" height="300" fill="#f6ebd5"/>
+          <rect x="86" y="400" width="340" height="36" rx="18" fill="#cbb082"/>
+          <text x="256" y="295" font-size="160" text-anchor="middle">⚔️</text>
+        </svg>
+      `.trim();
+      const iconUrl = "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(svgIcon)));
+      document.getElementById("appleTouchIcon").href = iconUrl;
+
+      const manifest = {
+        name: "異世界ギルド・クエストボード",
+        short_name: "クエスト",
+        start_url: ".",
+        display: "standalone",
+        background_color: "#152b24",
+        theme_color: "#152b24",
+        icons: [
+          { src: iconUrl, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }
+        ]
+      };
+      const manifestBlob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
+      document.getElementById("pwaManifest").href = URL.createObjectURL(manifestBlob);
+    })();
+
+    /* ==========================================
+       2. クエスト＆冒険者データ管理
+       ========================================== */
+    const QUEST_STORAGE_KEY = "isekai_scroll_quests_v3";
+    const PLAYER_STORAGE_KEY = "isekai_player_status_v2";
+
+    const defaultQuests = [
+      {
+        id: 1,
+        rank: "★ 上位クエスト",
+        exp: 60,
+        title: "買い物",
+        tag: "買い物",
+        time: "いつでも",
+        completed: false,
+        rewardClaimed: false,
+        completedAt: null,
+        items: [
+          { text: "にんじん", done: false },
+          { text: "ジャガイモ", done: false },
+          { text: "肉", done: false }
+        ]
+      },
+      {
+        id: 2,
+        rank: "☆ 基本クエスト",
+        exp: 30,
+        title: "ジムに行く",
+        tag: "健康",
+        time: "いつでも",
+        completed: false,
+        rewardClaimed: false,
+        completedAt: null,
+        items: [
+          { text: "ベンチプレス 3セット", done: true },
+          { text: "プロテインを飲む", done: false }
+        ]
+      }
+    ];
+
+    let quests = JSON.parse(localStorage.getItem(QUEST_STORAGE_KEY)) || defaultQuests;
+    let player = JSON.parse(localStorage.getItem(PLAYER_STORAGE_KEY)) || {
+      level: 1,
+      exp: 0,
+      totalExp: 0,
+      totalCleared: 0,
+      urgentCleared: 0
+    };
+    let currentFilter = "active";
+
+    function getNextLevelExp(lv) {
+      return lv * 100;
+    }
+
+    function getAdventureTitle(lv) {
+      if (lv >= 20) return "伝説のS級冒険者";
+      if (lv >= 15) return "王宮騎士団クラス";
+      if (lv >= 10) return "ベテランの熟練者";
+      if (lv >= 5) return "ギルドの期待株";
+      if (lv >= 2) return "一人前の冒険者";
+      return "駆け出し冒険者";
+    }
+
+    function saveAll() {
+      localStorage.setItem(QUEST_STORAGE_KEY, JSON.stringify(quests));
+      localStorage.setItem(PLAYER_STORAGE_KEY, JSON.stringify(player));
+    }
+
+    function updateStatusUI() {
+      const nextExp = getNextLevelExp(player.level);
+      const title = getAdventureTitle(player.level);
+      const pct = Math.min(100, Math.round((player.exp / nextExp) * 100));
+
+      document.getElementById("playerLv").textContent = `Lv. ${player.level}`;
+      document.getElementById("playerTitle").textContent = title;
+      document.getElementById("expText").textContent = `EXP ${player.exp} / ${nextExp}`;
+      document.getElementById("expBarFill").style.width = `${pct}%`;
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById("expToast");
+      toast.textContent = msg;
+      toast.classList.add("show");
+      setTimeout(() => toast.classList.remove("show"), 2000);
+    }
+
+    function gainExp(amount, isUrgent) {
+      player.exp += amount;
+      player.totalExp = (player.totalExp || 0) + amount;
+      player.totalCleared = (player.totalCleared || 0) + 1;
+      if (isUrgent) {
+        player.urgentCleared = (player.urgentCleared || 0) + 1;
+      }
+
+      let leveledUp = false;
+      while (player.exp >= getNextLevelExp(player.level)) {
+        player.exp -= getNextLevelExp(player.level);
+        player.level += 1;
+        leveledUp = true;
+      }
+
+      saveAll();
+      updateStatusUI();
+
+      if (leveledUp) {
+        document.getElementById("modalNewLv").textContent = `Lv. ${player.level}`;
+        document.getElementById("modalNewTitle").textContent = `称号：${getAdventureTitle(player.level)}`;
+        document.getElementById("levelUpModal").classList.add("open");
+      } else {
+        showToast(`✨ +${amount} EXP 獲得！`);
+      }
+    }
+
+    window.closeLevelUpModal = function() {
+      document.getElementById("levelUpModal").classList.remove("open");
+    };
+
+    function getTagClass(tag) {
+      if (tag === "健康") return "health";
+      if (tag === "仕事") return "work";
+      return "";
+    }
+
+    /* ==========================================
+       3. 実績（トロフィー）定義＆描画
+       ========================================== */
+    function getTrophies() {
+      const cleared = player.totalCleared || 0;
+      const urgent = player.urgentCleared || 0;
+      return [
+        {
+          icon: "🗡️",
+          name: "初めての依頼達成",
+          desc: "クエストを累計1回達成する",
+          unlocked: cleared >= 1
+        },
+        {
+          icon: "🛡️",
+          name: "一人前の証",
+          desc: "冒険者レベル Lv.2 に到達する",
+          unlocked: player.level >= 2
+        },
+        {
+          icon: "⚡",
+          name: "緊急事態の救世主",
+          desc: "⚡緊急クエストを1回達成する",
+          unlocked: urgent >= 1
+        },
+        {
+          icon: "🔥",
+          name: "ギルドの常連",
+          desc: "クエストを累計10回達成する",
+          unlocked: cleared >= 10
+        },
+        {
+          icon: "👑",
+          name: "ベテラン冒険者",
+          desc: "冒険者レベル Lv.5 に到達する",
+          unlocked: player.level >= 5
+        },
+        {
+          icon: "🐉",
+          name: "伝説の英雄",
+          desc: "冒険者レベル Lv.10 に到達する",
+          unlocked: player.level >= 10
+        }
+      ];
+    }
+
+    function renderAchievements() {
+      const listEl = document.getElementById("questList");
+      const trophies = getTrophies();
+      const unlockedCount = trophies.filter(t => t.unlocked).length;
+
+      listEl.innerHTML = `
+        <article class="scroll-card">
+          <div class="scroll-roll"></div>
+          <div class="scroll-body">
+            <div class="quest-meta-top">
+              <span class="rank-badge high">🏆 ギルド戦績・称号一覧</span>
+              <span>解除 ${unlockedCount} / ${trophies.length}</span>
+            </div>
+            <h2 class="quest-title">冒険者の歩み</h2>
+
+            <div class="stats-grid">
+              <div class="stat-box">
+                <div class="stat-num">${player.totalCleared || 0}</div>
+                <div class="stat-label">累計達成数</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-num">${player.totalExp || 0}</div>
+                <div class="stat-label">総獲得EXP</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-num">Lv.${player.level}</div>
+                <div class="stat-label">現在レベル</div>
+              </div>
+            </div>
+
+            <div class="trophy-list">
+              ${trophies.map(t => `
+                <div class="trophy-item ${t.unlocked ? "" : "locked"}">
+                  <div class="trophy-icon">${t.icon}</div>
+                  <div class="trophy-info">
+                    <div class="trophy-name">${t.name}</div>
+                    <div class="trophy-desc">${t.desc}</div>
+                  </div>
+                  <span class="trophy-status ${t.unlocked ? "unlocked" : "locked"}">
+                    ${t.unlocked ? "獲得済" : "未解除"}
+                  </span>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+          <div class="scroll-roll"></div>
+        </article>
+      `;
+    }
+
+    /* ==========================================
+       4. クエスト一覧描画
+       ========================================== */
+    function renderQuests() {
+      if (currentFilter === "achievements") {
+        renderAchievements();
+        return;
+      }
+
+      const listEl = document.getElementById("questList");
+      const filtered = quests.filter(q => currentFilter === "completed" ? q.completed : !q.completed);
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="empty-state">${
+          currentFilter === "active"
+            ? "今受注してるクエストはないさーね。<br>下のボタンから新しい依頼を貼り出しなさいよ！"
+            : "まだ達成したクエストはないみたいだね。"
+        }</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(q => {
+        const doneCount = q.items.filter(i => i.done).length;
+        const totalCount = q.items.length;
+        const isHigh = q.rank.includes("上位") || q.rank.includes("緊急");
+
+        return `
+          <article class="scroll-card ${q.completed ? "completed" : ""}">
+            <div class="scroll-roll"></div>
+            <div class="scroll-body">
+              ${q.completed ? `<div class="stamp-clear">QUEST CLEAR</div>` : ""}
+              <div class="quest-meta-top">
+                <div class="meta-left">
+                  <span class="rank-badge ${isHigh ? "high" : ""}">${q.rank}</span>
+                  <span class="exp-reward-badge">+${q.exp} EXP</span>
+                </div>
+                <button class="delete-btn" onclick="deleteQuest(${q.id})" title="クエスト破棄">🗑 破棄</button>
+              </div>
+              <h2 class="quest-title">${escapeHtml(q.title)}</h2>
+
+              ${totalCount > 0 ? `
+                <div class="condition-box">
+                  <div class="condition-header">
+                    <span>クエスト目標 ${doneCount}/${totalCount}</span>
+                  </div>
+                  <ul class="checklist">
+                    ${q.items.map((item, idx) => `
+                      <li class="${item.done ? "done" : ""}" onclick="toggleItem(${q.id}, ${idx})">
+                        <input type="checkbox" ${item.done ? "checked" : ""} onclick="event.stopPropagation(); toggleItem(${q.id}, ${idx})" />
+                        <span>${escapeHtml(item.text)}</span>
+                      </li>
+                    `).join("")}
+                  </ul>
+                </div>
+              ` : ""}
+
+              <div class="tag-row">
+                <span class="tag-pill ${getTagClass(q.tag)}">${q.tag}</span>
+                <span class="time-label">🕒 ${q.completed && q.completedAt ? q.completedAt + " 達成" : q.time}</span>
+              </div>
+
+              <div class="action-buttons">
+                <button class="btn-action btn-complete" onclick="toggleComplete(${q.id})">
+                  ${q.completed ? "↩ 再受注する" : "✓ クエスト達成"}
+                </button>
+                <button class="btn-action btn-postpone" onclick="moveToBottom(${q.id})">
+                  ⏳ 後回し
+                </button>
+              </div>
+            </div>
+            <div class="scroll-roll"></div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    window.toggleItem = function(questId, itemIdx) {
+      const q = quests.find(q => q.id === questId);
+      if (!q) return;
+      q.items[itemIdx].done = !q.items[itemIdx].done;
+      saveAll();
+      renderQuests();
+    };
+
+    window.toggleComplete = function(questId) {
+      const q = quests.find(q => q.id === questId);
+      if (!q) return;
+      q.completed = !q.completed;
+
+      if (q.completed) {
+        const now = new Date();
+        q.completedAt = `${now.getMonth() + 1}/${now.getDate()}`;
+      }
+
+      if (q.completed && !q.rewardClaimed) {
+        q.rewardClaimed = true;
+        gainExp(q.exp, q.rank.includes("緊急"));
+      } else {
+        saveAll();
+      }
+      renderQuests();
+    };
+
+    window.moveToBottom = function(questId) {
+      const idx = quests.findIndex(q => q.id === questId);
+      if (idx === -1) return;
+      const [item] = quests.splice(idx, 1);
+      quests.push(item);
+      saveAll();
+      renderQuests();
+    };
+
+    window.deleteQuest = function(questId) {
+      quests = quests.filter(q => q.id !== questId);
+      saveAll();
+      renderQuests();
+    };
+
+    // タブ切り替え
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentFilter = btn.dataset.filter;
+        renderQuests();
+      });
+    });
+
+    // モーダル制御
+    const modal = document.getElementById("modalOverlay");
+    document.getElementById("openModalBtn").onclick = () => modal.classList.add("open");
+    document.getElementById("closeModalBtn").onclick = () => modal.classList.remove("open");
+
+    document.getElementById("saveQuestBtn").onclick = () => {
+      const title = document.getElementById("inputTitle").value.trim();
+      if (!title) return alert("クエスト名を入れなさいよね！");
+
+      const rankSelect = document.getElementById("inputRank");
+      const rank = rankSelect.value;
+      const exp = Number(rankSelect.selectedOptions[0].dataset.exp || 30);
+      const tag = document.getElementById("inputTag").value;
+      const rawItems = document.getElementById("inputItems").value
+        .split("\n")
+        .map(line => line.trim())
+        .filter(Boolean);
+
+      quests.unshift({
+        id: Date.now(),
+        rank,
+        exp,
+        title,
+        tag,
+        time: "いつでも",
+        completed: false,
+        rewardClaimed: false,
+        completedAt: null,
+        items: rawItems.map(text => ({ text, done: false }))
+      });
+
+      document.getElementById("inputTitle").value = "";
+      document.getElementById("inputItems").value = "";
+      modal.classList.remove("open");
+      saveAll();
+      renderQuests();
+    };
+
+    updateStatusUI();
+    renderQuests();
+  </script>
+</body>
+</html>
