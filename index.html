@@ -304,26 +304,16 @@
       color: #d9ebff;
     }
 
-    /* ヘッダー */
-    header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 10px;
-      padding: 0 2px;
-      gap: 8px;
-    }
-
-    header h1 {
-      font-size: 1.12rem;
-      color: #f3e6cc;
-      word-break: break-all;
-    }
-
-    header p {
+    .btn-guild-danger {
+      background: rgba(217, 56, 56, 0.22);
+      border: 1px solid rgba(255, 107, 107, 0.55);
+      color: #ffb3b3;
+      padding: 2px 7px;
+      border-radius: 6px;
       font-size: 0.68rem;
-      color: #9cb5aa;
-      margin-top: 2px;
+      font-weight: bold;
+      cursor: pointer;
+      white-space: nowrap;
     }
 
     /* ビジネス用：ギルド依頼 / 指名依頼 / メンバー 分離タブ */
@@ -363,6 +353,28 @@
       font-weight: 900;
       padding: 1px 6px;
       border-radius: 10px;
+    }
+
+    /* ヘッダー */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      padding: 0 2px;
+      gap: 8px;
+    }
+
+    header h1 {
+      font-size: 1.12rem;
+      color: #f3e6cc;
+      word-break: break-all;
+    }
+
+    header p {
+      font-size: 0.68rem;
+      color: #9cb5aa;
+      margin-top: 2px;
     }
 
     /* 状態タブ（受注中 / 達成済 / ランク表） */
@@ -743,6 +755,38 @@
       border-radius: 6px;
     }
 
+    /* ギルド管理（破棄・脱退）エリア */
+    .guild-manage-box {
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1.5px dashed #b89b6a;
+      text-align: center;
+    }
+
+    .btn-disband-large {
+      width: 100%;
+      background: #c93b2b;
+      color: #fff;
+      border: none;
+      padding: 10px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .btn-leave-large {
+      width: 100%;
+      background: #78644f;
+      color: #fff;
+      border: none;
+      padding: 10px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
     /* 下部ボタン */
     .fab-add {
       position: fixed;
@@ -933,11 +977,14 @@
       <div class="guild-meta-info" id="guildMetaRow">
         <span id="guildMasterLabel">👑 ギルマス：未設定</span>
         <span class="invite-chip" id="inviteCodeChip" title="タップで招待コードコピー">招待ID: ---</span>
-        <span id="myRoleBadge" class="role-pill member">未所属</span>
+        <div style="display:flex; align-items:center; gap:4px;">
+          <span id="myRoleBadge" class="role-pill member">未所属</span>
+          <button id="guildActionTopBtn" class="btn-guild-danger" style="display:none;">💥 破棄</button>
+        </div>
       </div>
     </section>
 
-    <!-- ビジネスモード専用：ギルド依頼 / 指名依頼 / メンバー タブ -->
+    <!-- ビジネスモード専用：ギルド依頼 / 指名依頼 / メンバー 分離タブ -->
     <div class="biz-main-tabs" id="bizMainTabs" style="display: none;">
       <button class="biz-tab-btn active" data-biztab="guild_quests">
         🌐 ギルド依頼 <span class="count-badge" id="badgeGuildCount">0</span>
@@ -1102,8 +1149,8 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import {
-      getFirestore, collection, doc, setDoc, getDoc, getDocs, addDoc, updateDoc, deleteDoc,
-      query, where, onSnapshot, arrayUnion
+      getFirestore, collection, doc, setDoc, getDocs, addDoc, updateDoc, deleteDoc,
+      query, where, onSnapshot, arrayUnion, arrayRemove
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     // =========================================================================
@@ -1118,6 +1165,7 @@
   appId: "1:1091496546239:web:de340e510172a6fe2d1b0a",
   measurementId: "G-Y2M05YYSG3"
 };
+
     // =========================================================================
 
     /* PWAアイコン＆マニフェスト自動生成 */
@@ -1242,7 +1290,6 @@
       document.getElementById("syncStatusText").textContent = "未接続（firebaseConfigを設定してください）";
     }
 
-    /* 自分のクラウドプロフィール同期 */
     async function syncMyCloudProfile() {
       if (!isFirebaseReady) return;
       const userRef = doc(db, "adventurers", localData.uid);
@@ -1254,7 +1301,6 @@
       }, { merge: true });
     }
 
-    /* 自分が参加しているギルド一覧をリアルタイム監視 */
     function initCloudListeners() {
       syncMyCloudProfile();
 
@@ -1281,7 +1327,6 @@
       });
     }
 
-    /* 選択中ギルドのクエスト一覧をリアルタイム監視 */
     function subscribeGuildQuests(guildId) {
       if (!isFirebaseReady || !guildId) return;
       if (unsubscribeQuests) unsubscribeQuests();
@@ -1323,6 +1368,60 @@
     }
 
     /* ==========================================
+       ギルド破棄（ギルマス専用）＆脱退処理
+       ========================================== */
+    window.disbandActiveGuild = async function() {
+      const guild = getActiveGuild();
+      if (!guild) return;
+      if (guild.masterUid !== localData.uid) {
+        return alert("ギルドの破棄（解散）はギルマス本人にしかできないさーね！");
+      }
+
+      const ok = confirm(
+        `本当にギルド「${guild.name}」を破棄（解散）する？\n` +
+        `※ギルド内の全クエストとメンバー名簿が完全に削除され、元に戻せないさーね！`
+      );
+      if (!ok) return;
+
+      try {
+        // 1. 該当ギルドのクエストをすべて削除
+        const qSnap = await getDocs(query(collection(db, "guildQuests"), where("guildId", "==", guild.id)));
+        for (const qDoc of qSnap.docs) {
+          await deleteDoc(doc(db, "guildQuests", qDoc.id));
+        }
+        // 2. ギルド本体を削除
+        await deleteDoc(doc(db, "guilds", guild.id));
+        showToast(`💥 ギルド「${guild.name}」を破棄したさ`);
+      } catch (err) {
+        console.error(err);
+        alert("ギルドの破棄中にエラーが発生したさーね");
+      }
+    };
+
+    window.leaveActiveGuild = async function() {
+      const guild = getActiveGuild();
+      if (!guild) return;
+      if (guild.masterUid === localData.uid) {
+        return alert("ギルマスは脱退できないから、不要なら「ギルド破棄」を使いなさいよね！");
+      }
+
+      const ok = confirm(`ギルド「${guild.name}」から脱退する？`);
+      if (!ok) return;
+
+      try {
+        const updatedMembers = (guild.members || []).filter(m => m.uid !== localData.uid);
+        await updateDoc(doc(db, "guilds", guild.id), {
+          memberUids: arrayRemove(localData.uid),
+          members: updatedMembers
+        });
+        showToast(`🚪 ギルド「${guild.name}」から脱退したさ`);
+      } catch (err) {
+        console.error(err);
+        alert("脱退処理中にエラーが発生したさーね");
+      }
+    };
+
+    /* ==========================================
        UI描画
        ========================================== */
     function renderTopUI() {
@@ -1358,6 +1457,7 @@
       if (isBiz) {
         const guild = getActiveGuild();
         const selectEl = document.getElementById("guildSelect");
+        const topActionBtn = document.getElementById("guildActionTopBtn");
 
         if (myGuilds.length === 0) {
           selectEl.innerHTML = `<option value="">ギルド未所属（設立または招待参加）</option>`;
@@ -1365,6 +1465,7 @@
           document.getElementById("inviteCodeChip").textContent = "招待ID: ---";
           document.getElementById("myRoleBadge").textContent = "未所属";
           document.getElementById("myRoleBadge").className = "role-pill member";
+          topActionBtn.style.display = "none";
           document.getElementById("boardTitle").textContent = "🏰 ギルド未所属";
           document.getElementById("boardSub").textContent = "上の「＋設立」または「🔑招待参加」から入ろう！";
         } else {
@@ -1386,6 +1487,16 @@
           const roleBadge = document.getElementById("myRoleBadge");
           roleBadge.textContent = isMaster ? "👑 ギルマス" : "⚔️ 冒険者";
           roleBadge.className = `role-pill ${isMaster ? "master" : "member"}`;
+
+          // ギルマスなら「💥 破棄」、メンバーなら「🚪 脱退」を表示
+          topActionBtn.style.display = "inline-block";
+          if (isMaster) {
+            topActionBtn.textContent = "💥 破棄";
+            topActionBtn.onclick = disbandActiveGuild;
+          } else {
+            topActionBtn.textContent = "🚪 脱退";
+            topActionBtn.onclick = leaveActiveGuild;
+          }
 
           const activeQuests = currentGuildQuests.filter(q => !q.completed);
           const guildOpenCount = activeQuests.filter(q => q.scope === "guild").length;
@@ -1489,12 +1600,10 @@
         const totalCount = (q.items || []).length;
         const isHigh = q.rank.includes("上位") || q.rank.includes("緊急");
 
-        // 依頼者本人のみ取り下げ可能
         const isCreator = isBiz ? (q.creatorUid === localData.uid) : true;
         const isNomLocked = isBiz && q.scope === "nomination" && q.assigneeUid && q.assigneeUid !== localData.uid;
         const deadline = formatDeadline(q);
 
-        // 最新メンバー名簿から最新の表示名を取得
         const getLatestName = (uid, fallbackName) => {
           if (!guild || !guild.members) return fallbackName;
           const found = guild.members.find(m => m.uid === uid);
@@ -1585,6 +1694,8 @@
     function renderGuildMembers(listEl) {
       const guild = getActiveGuild();
       const members = guild.members || [];
+      const isMyGuildMaster = guild.masterUid === localData.uid;
+
       listEl.innerHTML = `
         <article class="scroll-card">
           <div class="scroll-roll"></div>
@@ -1619,6 +1730,14 @@
                 </div>
               `;
             }).join("")}
+
+            <div class="guild-manage-box">
+              ${isMyGuildMaster
+                ? `<button class="btn-disband-large" onclick="disbandActiveGuild()">💥 このギルドを破棄（解散）する</button>
+                   <p style="font-size:0.68rem; color:#8c2d23; margin-top:5px;">※ギルマス権限：ギルドと全依頼を完全に削除します</p>`
+                : `<button class="btn-leave-large" onclick="leaveActiveGuild()">🚪 このギルドから脱退する</button>`
+              }
+            </div>
           </div>
           <div class="scroll-roll"></div>
         </article>
@@ -1777,7 +1896,6 @@
 
       saveLocal();
 
-      // ビジネスモード時は所属ギルド内のメンバーランク表示もクラウド更新
       if (isBiz && isFirebaseReady) {
         await syncMyCloudProfile();
         for (const g of myGuilds) {
