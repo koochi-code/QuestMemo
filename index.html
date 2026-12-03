@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>異世界ギルド・クエストボード</title>
+  <title>異世界ギルド・クエストボード（オンライン共有版）</title>
 
   <!-- スマホPWA（ホーム画面追加・全画面起動）設定 -->
   <meta name="theme-color" content="#152b24" />
@@ -56,6 +56,34 @@
       max-width: 460px;
     }
 
+    /* オンライン同期ステータス表示 */
+    .sync-banner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.68rem;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: rgba(0, 0, 0, 0.35);
+      color: #a9c7bc;
+      margin-bottom: 8px;
+    }
+
+    .sync-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #4cd964;
+      margin-right: 5px;
+      box-shadow: 0 0 6px #4cd964;
+    }
+
+    .sync-dot.offline {
+      background: #ff9500;
+      box-shadow: 0 0 6px #ff9500;
+    }
+
     /* 最上部：プライベート / ビジネス モード切替 */
     .mode-switcher {
       display: grid;
@@ -92,7 +120,7 @@
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
     }
 
-    /* 個人ランク・ステータスバー（プライベート／ビジネス独立管理） */
+    /* 個人ランク・ステータスバー */
     .status-card {
       background: rgba(15, 28, 23, 0.78);
       border: 1.5px solid rgba(229, 184, 75, 0.45);
@@ -793,12 +821,6 @@
       font-size: 0.88rem;
     }
 
-    .divider-line {
-      border: none;
-      border-top: 1px dashed #bfa375;
-      margin: 14px 0;
-    }
-
     .modal-actions {
       display: flex;
       justify-content: flex-end;
@@ -862,6 +884,7 @@
       padding: 36px 16px;
       color: #9cb5aa;
       font-size: 0.88rem;
+      line-height: 1.6;
     }
   </style>
 </head>
@@ -869,13 +892,19 @@
   <div id="expToast" class="exp-toast">+30 EXP 獲得！</div>
 
   <div class="app-container">
+    <!-- クラウドリアルタイム同期ステータス -->
+    <div class="sync-banner">
+      <span><span id="syncDot" class="sync-dot offline"></span><span id="syncStatusText">Firebase接続準備中...</span></span>
+      <span id="uidDisplay" style="font-family:monospace; opacity:0.8;"></span>
+    </div>
+
     <!-- 最上部：プライベート / ビジネス モード切替 -->
     <nav class="mode-switcher">
       <button class="mode-btn active" data-mode="private">🏠 プライベートモード</button>
       <button class="mode-btn" data-mode="business">🏢 ビジネスモード</button>
     </nav>
 
-    <!-- 個人ランク・ステータスバー（次のランク予告のみ表示・Lv.50魔王最後） -->
+    <!-- 個人ランク・ステータスバー -->
     <section class="status-card">
       <div class="status-top">
         <div class="player-identity">
@@ -883,7 +912,7 @@
           <span class="lv-badge" id="playerLv">Lv. 1</span>
           <span class="rank-title" id="playerTitle">見習い冒険者</span>
         </div>
-        <button class="user-switch-btn" id="switchUserBtn">👤 こーちん</button>
+        <button class="user-switch-btn" id="switchUserBtn">👤 冒険者</button>
       </div>
       <div class="exp-row">
         <span id="nextRankPreview">次は Lv.3 で【E級｜駆け出し冒険者】</span>
@@ -901,10 +930,10 @@
         <button class="btn-guild-sub" id="openJoinModalBtn">🔑 招待参加</button>
         <button class="btn-guild-new" id="openGuildModalBtn">＋ 設立</button>
       </div>
-      <div class="guild-meta-info">
-        <span id="guildMasterLabel">👑 ギルマス：こーちん</span>
-        <span class="invite-chip" id="inviteCodeChip" title="タップで招待コードコピー">招待ID: GLD-1001</span>
-        <span id="myRoleBadge" class="role-pill master">ギルマス</span>
+      <div class="guild-meta-info" id="guildMetaRow">
+        <span id="guildMasterLabel">👑 ギルマス：未設定</span>
+        <span class="invite-chip" id="inviteCodeChip" title="タップで招待コードコピー">招待ID: ---</span>
+        <span id="myRoleBadge" class="role-pill member">未所属</span>
       </div>
     </section>
 
@@ -1026,12 +1055,12 @@
     <div class="modal-box">
       <h2>🔑 招待コードでギルドに参加</h2>
       <div class="form-group">
-        <label>招待コードを入力（テスト用既存コード: GLD-1001 / GLD-2002）</label>
-        <input type="text" id="inputInviteCode" placeholder="例：GLD-1001" style="text-transform:uppercase;" />
+        <label>招待コードを入力（例：GLD-4829）</label>
+        <input type="text" id="inputInviteCode" placeholder="GLD-XXXX" style="text-transform:uppercase;" />
       </div>
       <div class="form-group">
         <label>あなたの冒険者ネーム（ギルド内で表示される名前）</label>
-        <input type="text" id="inputAdventurerName" placeholder="例：新垣 / 冒険者タロウ" />
+        <input type="text" id="inputAdventurerName" placeholder="例：こーちん / 比嘉" />
       </div>
       <div class="modal-actions">
         <button class="btn-cancel" onclick="closeModals()">やめる</button>
@@ -1040,33 +1069,20 @@
     </div>
   </div>
 
-  <!-- 冒険者ネーム変更＆アカウント切替モーダル -->
+  <!-- 冒険者ネーム変更モーダル -->
   <div class="modal-overlay" id="userModal">
     <div class="modal-box">
-      <h2>👤 冒険者設定（名前変更・切替）</h2>
-
-      <!-- 冒険者ネーム変更セクション -->
+      <h2>👤 冒険者プロフィール設定</h2>
       <div class="form-group">
-        <label>✏️ 現在の冒険者ネームを変更する</label>
-        <div style="display: flex; gap: 6px;">
-          <input type="text" id="renameUserInput" placeholder="新しい冒険者ネーム" />
-          <button class="btn-save" id="renameUserBtn" style="white-space:nowrap; padding: 8px 14px;">変更</button>
-        </div>
-        <p style="font-size:0.68rem; color:#6b5642; margin-top:4px;">
-          ※ランク・Lv・ギルマス権限・過去の依頼データもそのまま新しい名前に引き継がれます。
+        <label>✏️ あなたの冒険者ネームを変更する</label>
+        <input type="text" id="renameUserInput" placeholder="新しい冒険者ネーム" />
+        <p style="font-size:0.7rem; color:#6b5642; margin-top:5px;">
+          ※変更すると所属中の全ギルド・名簿・依頼の表示名もリアルタイムで更新されます。
         </p>
-      </div>
-
-      <hr class="divider-line" />
-
-      <!-- 別アカウント切替（テスト用） -->
-      <div class="form-group">
-        <label>🔄 別の冒険者アカウントへ切り替え（動作テスト用）</label>
-        <select id="userSelect"></select>
       </div>
       <div class="modal-actions">
         <button class="btn-cancel" onclick="closeModals()">閉じる</button>
-        <button class="btn-save" id="confirmUserBtn">切り替える</button>
+        <button class="btn-save" id="renameUserBtn">この名前に変更する</button>
       </div>
     </div>
   </div>
@@ -1082,10 +1098,29 @@
     </div>
   </div>
 
-  <script>
-    /* ==========================================
-       PWA設定（ホーム画面アイコン自動生成）
-       ========================================== */
+  <!-- Firebase SDK (v10 Modular) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getFirestore, collection, doc, setDoc, getDoc, getDocs, addDoc, updateDoc, deleteDoc,
+      query, where, onSnapshot, arrayUnion
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    // =========================================================================
+    // ★ここに自分のFirebase設定（firebaseConfig）を貼り付けてください！
+    // =========================================================================
+    const firebaseConfig = {
+  apiKey: "AIzaSyAb8GspI2HMOZx7BtXRHyewSrof8kYIYKI",
+  authDomain: "questmemo-b18c1.firebaseapp.com",
+  projectId: "questmemo-b18c1",
+  storageBucket: "questmemo-b18c1.firebasestorage.app",
+  messagingSenderId: "1091496546239",
+  appId: "1:1091496546239:web:de340e510172a6fe2d1b0a",
+  measurementId: "G-Y2M05YYSG3"
+};
+    // =========================================================================
+
+    /* PWAアイコン＆マニフェスト自動生成 */
     (function setupPWA() {
       const svgIcon = `
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
@@ -1098,7 +1133,6 @@
       `.trim();
       const iconUrl = "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(svgIcon)));
       document.getElementById("appleTouchIcon").href = iconUrl;
-
       const manifest = {
         name: "異世界ギルド・クエストボード",
         short_name: "クエスト",
@@ -1112,9 +1146,7 @@
       document.getElementById("pwaManifest").href = URL.createObjectURL(blob);
     })();
 
-    /* ==========================================
-       全11段階ランク定義（F級〜SSS級・神話級・Lv.50魔王級最後）
-       ========================================== */
+    /* 全11段階ランク定義（Lv.50魔王級最後） */
     const RANK_TIERS = [
       { minLv: 50, grade: "😈 魔王級", title: "世界を統べる魔王", isDemon: true },
       { minLv: 40, grade: "神話級", title: "伝説のギルドマスター", isDemon: false },
@@ -1133,7 +1165,6 @@
       return RANK_TIERS.find(r => lv >= r.minLv) || RANK_TIERS[RANK_TIERS.length - 1];
     }
 
-    // 次のランク昇格情報を取得（Lv.50魔王級が最後）
     function getNextRankTier(lv) {
       const ascending = [...RANK_TIERS].reverse();
       return ascending.find(r => r.minLv > lv) || null;
@@ -1143,38 +1174,23 @@
       return lv * 100;
     }
 
-    /* ==========================================
-       データ初期化＆保存
-       ========================================== */
-    const STORAGE_KEY = "isekai_guild_complete_v1";
-
     function getTodayStr(offsetDays = 0) {
       const d = new Date();
       d.setDate(d.getDate() + offsetDays);
       return d.toISOString().split("T")[0];
     }
 
-    const defaultState = {
-      currentUser: "こーちん",
+    /* 端末固有ユーザーIDとローカル状態 */
+    const LOCAL_KEY = "isekai_online_local_v1";
+    let localData = JSON.parse(localStorage.getItem(LOCAL_KEY)) || {
+      uid: "adv_" + Math.random().toString(36).substring(2, 10),
+      userName: "名無しの冒険者",
       mode: "business",
       bizMainTab: "guild_quests",
       subTab: "active",
-      activeGuildId: "guild_1",
-      adventurers: ["こーちん", "スタッフA（比嘉）", "スタッフB（金城）"],
-      profiles: {
-        "こーちん": {
-          private: { level: 1, exp: 0, totalExp: 0, totalCleared: 0 },
-          business: { level: 1, exp: 0, totalExp: 0, totalCleared: 0 }
-        },
-        "スタッフA（比嘉）": {
-          private: { level: 1, exp: 0, totalExp: 0, totalCleared: 0 },
-          business: { level: 1, exp: 0, totalExp: 0, totalCleared: 0 }
-        },
-        "スタッフB（金城）": {
-          private: { level: 1, exp: 0, totalExp: 0, totalCleared: 0 },
-          business: { level: 1, exp: 0, totalExp: 0, totalCleared: 0 }
-        }
-      },
+      activeGuildId: "",
+      privateProfile: { level: 1, exp: 0, totalExp: 0, totalCleared: 0 },
+      businessProfile: { level: 1, exp: 0, totalExp: 0, totalCleared: 0 },
       privateQuests: [
         {
           id: 101,
@@ -1184,125 +1200,116 @@
           tag: "買い物",
           deadlineType: "today",
           deadlineDate: "",
-          creator: "こーちん",
+          creatorUid: "self",
           completed: false,
           rewardClaimed: false,
           items: [
             { text: "にんじん", done: false },
-            { text: "ジャガイモ", done: false },
-            { text: "お肉", done: false }
-          ]
-        }
-      ],
-      guilds: [
-        {
-          id: "guild_1",
-          inviteCode: "GLD-1001",
-          name: "みどり町ショップ支部",
-          master: "こーちん",
-          members: ["こーちん", "スタッフA（比嘉）", "スタッフB（金城）"]
-        },
-        {
-          id: "guild_2",
-          inviteCode: "GLD-2002",
-          name: "ローズタイム本店ギルド",
-          master: "スタッフA（比嘉）",
-          members: ["こーちん", "スタッフA（比嘉）"]
-        }
-      ],
-      guildQuests: [
-        {
-          id: 201,
-          guildId: "guild_1",
-          scope: "guild",
-          rank: "⚡ 緊急クエスト",
-          exp: 100,
-          title: "週末キャンペーンPOPの設置",
-          tag: "店舗業務",
-          deadlineType: "today",
-          deadlineDate: "",
-          creator: "こーちん",
-          assignee: null,
-          completed: false,
-          rewardClaimed: false,
-          items: [
-            { text: "入口スタンドの差し替え", done: false },
-            { text: "カウンター横チラシ補充", done: false }
-          ]
-        },
-        {
-          id: 202,
-          guildId: "guild_1",
-          scope: "nomination",
-          rank: "☆ 基本クエスト",
-          exp: 30,
-          title: "事前架電リスト5件のフォロー",
-          tag: "接客・連絡",
-          deadlineType: "date",
-          deadlineDate: getTodayStr(1),
-          creator: "こーちん",
-          assignee: "スタッフA（比嘉）",
-          completed: false,
-          rewardClaimed: false,
-          items: [
-            { text: "機種変更案内リスト確認", done: true },
-            { text: "不在着信分の折り返し", done: false }
-          ]
-        },
-        {
-          id: 203,
-          guildId: "guild_1",
-          scope: "guild",
-          rank: "☆ 基本クエスト",
-          exp: 30,
-          title: "デモ機（Pixel）の展示清掃",
-          tag: "店舗業務",
-          deadlineType: "none",
-          deadlineDate: "",
-          creator: "スタッフA（比嘉）",
-          assignee: null,
-          completed: false,
-          rewardClaimed: false,
-          items: [
-            { text: "画面の指紋拭き取り", done: false },
-            { text: "充電ケーブル確認", done: false }
+            { text: "ジャガイモ", done: false }
           ]
         }
       ]
     };
 
-    let state = JSON.parse(localStorage.getItem(STORAGE_KEY)) || defaultState;
-
-    function saveState() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    function saveLocal() {
+      localStorage.setItem(LOCAL_KEY, JSON.stringify(localData));
     }
 
-    function ensureProfile(userName) {
-      if (!state.profiles[userName]) {
-        state.profiles[userName] = {
-          private: { level: 1, exp: 0, totalExp: 0, totalCleared: 0 },
-          business: { level: 1, exp: 0, totalExp: 0, totalCleared: 0 }
-        };
+    document.getElementById("uidDisplay").textContent = `ID: ${localData.uid.slice(-5)}`;
+
+    /* Firebase 初期化＆リアルタイム購読 */
+    let db = null;
+    let isFirebaseReady = false;
+    let myGuilds = [];
+    let currentGuildQuests = [];
+    let unsubscribeQuests = null;
+
+    const isConfigured = firebaseConfig.apiKey && firebaseConfig.apiKey !== "YOUR_API_KEY";
+
+    if (isConfigured) {
+      try {
+        const app = initializeApp(firebaseConfig);
+        db = getFirestore(app);
+        isFirebaseReady = true;
+        document.getElementById("syncDot").classList.remove("offline");
+        document.getElementById("syncStatusText").textContent = "クラウド同期ON（リアルタイム共有中）";
+        initCloudListeners();
+      } catch (err) {
+        console.error(err);
+        document.getElementById("syncStatusText").textContent = "Firebase初期化エラー";
       }
-      return state.profiles[userName];
+    } else {
+      document.getElementById("syncStatusText").textContent = "未接続（firebaseConfigを設定してください）";
     }
 
-    function getCurrentModeProfile() {
-      const userProf = ensureProfile(state.currentUser);
-      return state.mode === "business" ? userProf.business : userProf.private;
+    /* 自分のクラウドプロフィール同期 */
+    async function syncMyCloudProfile() {
+      if (!isFirebaseReady) return;
+      const userRef = doc(db, "adventurers", localData.uid);
+      await setDoc(userRef, {
+        uid: localData.uid,
+        name: localData.userName,
+        business: localData.businessProfile,
+        updatedAt: Date.now()
+      }, { merge: true });
+    }
+
+    /* 自分が参加しているギルド一覧をリアルタイム監視 */
+    function initCloudListeners() {
+      syncMyCloudProfile();
+
+      const guildsQuery = query(
+        collection(db, "guilds"),
+        where("memberUids", "array-contains", localData.uid)
+      );
+
+      onSnapshot(guildsQuery, (snapshot) => {
+        myGuilds = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+
+        if (myGuilds.length > 0) {
+          if (!myGuilds.find(g => g.id === localData.activeGuildId)) {
+            localData.activeGuildId = myGuilds[0].id;
+            saveLocal();
+          }
+          subscribeGuildQuests(localData.activeGuildId);
+        } else {
+          localData.activeGuildId = "";
+          currentGuildQuests = [];
+          if (unsubscribeQuests) unsubscribeQuests();
+        }
+        renderAll();
+      });
+    }
+
+    /* 選択中ギルドのクエスト一覧をリアルタイム監視 */
+    function subscribeGuildQuests(guildId) {
+      if (!isFirebaseReady || !guildId) return;
+      if (unsubscribeQuests) unsubscribeQuests();
+
+      const qRef = query(
+        collection(db, "guildQuests"),
+        where("guildId", "==", guildId)
+      );
+
+      unsubscribeQuests = onSnapshot(qRef, (snapshot) => {
+        currentGuildQuests = snapshot.docs
+          .map(d => ({ id: d.id, ...d.data() }))
+          .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        renderAll();
+      });
     }
 
     function getActiveGuild() {
-      return state.guilds.find(g => g.id === state.activeGuildId) || state.guilds[0];
+      return myGuilds.find(g => g.id === localData.activeGuildId) || null;
+    }
+
+    function getCurrentModeProfile() {
+      return localData.mode === "business" ? localData.businessProfile : localData.privateProfile;
     }
 
     function formatDeadline(q) {
-      if (!q.deadlineType || q.deadlineType === "none") {
-        return { text: "期限なし", urgent: false };
-      }
-      if (q.deadlineType === "today") {
-        return { text: "🔥 期限：本日中", urgent: true };
-      }
+      if (!q.deadlineType || q.deadlineType === "none") return { text: "期限なし", urgent: false };
+      if (q.deadlineType === "today") return { text: "🔥 期限：本日中", urgent: true };
       if (q.deadlineType === "date" && q.deadlineDate) {
         const today = getTodayStr(0);
         const isOver = q.deadlineDate < today;
@@ -1316,7 +1323,7 @@
     }
 
     /* ==========================================
-       ヘッダー＆ステータスUI描画
+       UI描画
        ========================================== */
     function renderTopUI() {
       const prof = getCurrentModeProfile();
@@ -1331,18 +1338,17 @@
 
       document.getElementById("playerLv").textContent = `Lv. ${prof.level}`;
       document.getElementById("playerTitle").textContent = rankInfo.title;
-      document.getElementById("switchUserBtn").textContent = `👤 ${state.currentUser}`;
+      document.getElementById("switchUserBtn").textContent = `👤 ${localData.userName}`;
       document.getElementById("expText").textContent = `EXP ${prof.exp} / ${nextExp}`;
       document.getElementById("expBarFill").style.width = `${pct}%`;
 
-      // 次のレベル（ランク昇格）予告のみ表示（Lv.50魔王が最後）
       document.getElementById("nextRankPreview").textContent = nextTier
         ? `次は Lv.${nextTier.minLv} で【${nextTier.grade}｜${nextTier.title}】`
         : `👑 最終ランク到達（魔王級）`;
 
-      const isBiz = state.mode === "business";
+      const isBiz = localData.mode === "business";
       document.querySelectorAll(".mode-btn").forEach(btn => {
-        btn.classList.toggle("active", btn.dataset.mode === state.mode);
+        btn.classList.toggle("active", btn.dataset.mode === localData.mode);
       });
 
       document.body.classList.toggle("biz-theme", isBiz);
@@ -1352,43 +1358,57 @@
       if (isBiz) {
         const guild = getActiveGuild();
         const selectEl = document.getElementById("guildSelect");
-        selectEl.innerHTML = state.guilds.map(g =>
-          `<option value="${g.id}" ${g.id === guild.id ? "selected" : ""}>🏰 ${escapeHtml(g.name)}</option>`
-        ).join("");
 
-        const isMaster = guild.master === state.currentUser;
-        document.getElementById("guildMasterLabel").textContent = `👑 ギルマス：${guild.master}`;
-        document.getElementById("inviteCodeChip").textContent = `招待ID: ${guild.inviteCode}`;
-        document.getElementById("inviteCodeChip").onclick = () => {
-          navigator.clipboard?.writeText(guild.inviteCode);
-          showToast(`📋 招待コード「${guild.inviteCode}」をコピーしたさ！`);
-        };
+        if (myGuilds.length === 0) {
+          selectEl.innerHTML = `<option value="">ギルド未所属（設立または招待参加）</option>`;
+          document.getElementById("guildMasterLabel").textContent = "👑 ギルマス：---";
+          document.getElementById("inviteCodeChip").textContent = "招待ID: ---";
+          document.getElementById("myRoleBadge").textContent = "未所属";
+          document.getElementById("myRoleBadge").className = "role-pill member";
+          document.getElementById("boardTitle").textContent = "🏰 ギルド未所属";
+          document.getElementById("boardSub").textContent = "上の「＋設立」または「🔑招待参加」から入ろう！";
+        } else {
+          selectEl.innerHTML = myGuilds.map(g =>
+            `<option value="${g.id}" ${g.id === guild.id ? "selected" : ""}>🏰 ${escapeHtml(g.name)}</option>`
+          ).join("");
 
-        const roleBadge = document.getElementById("myRoleBadge");
-        roleBadge.textContent = isMaster ? "👑 ギルマス" : "⚔️ 冒険者";
-        roleBadge.className = `role-pill ${isMaster ? "master" : "member"}`;
+          const isMaster = guild.masterUid === localData.uid;
+          const masterInfo = (guild.members || []).find(m => m.uid === guild.masterUid);
+          const masterName = masterInfo ? masterInfo.name : guild.masterName;
 
-        const gQuests = state.guildQuests.filter(q => q.guildId === guild.id && !q.completed);
-        const guildOpenCount = gQuests.filter(q => q.scope === "guild").length;
-        const myNomCount = gQuests.filter(q => q.scope === "nomination" && q.assignee === state.currentUser).length;
+          document.getElementById("guildMasterLabel").textContent = `👑 ギルマス：${masterName}`;
+          document.getElementById("inviteCodeChip").textContent = `招待ID: ${guild.inviteCode}`;
+          document.getElementById("inviteCodeChip").onclick = () => {
+            navigator.clipboard?.writeText(guild.inviteCode);
+            showToast(`📋 招待コード「${guild.inviteCode}」をコピーしたさ！`);
+          };
 
-        document.getElementById("badgeGuildCount").textContent = guildOpenCount;
-        document.getElementById("badgeNomCount").textContent = myNomCount;
+          const roleBadge = document.getElementById("myRoleBadge");
+          roleBadge.textContent = isMaster ? "👑 ギルマス" : "⚔️ 冒険者";
+          roleBadge.className = `role-pill ${isMaster ? "master" : "member"}`;
+
+          const activeQuests = currentGuildQuests.filter(q => !q.completed);
+          const guildOpenCount = activeQuests.filter(q => q.scope === "guild").length;
+          const myNomCount = activeQuests.filter(q => q.scope === "nomination" && q.assigneeUid === localData.uid).length;
+
+          document.getElementById("badgeGuildCount").textContent = guildOpenCount;
+          document.getElementById("badgeNomCount").textContent = myNomCount;
+
+          if (localData.bizMainTab === "members") {
+            document.getElementById("boardTitle").textContent = `👥 ${guild.name} 名簿`;
+            document.getElementById("boardSub").textContent = "在籍メンバーのビジネス個人ランク一覧";
+          } else if (localData.bizMainTab === "nomination_quests") {
+            document.getElementById("boardTitle").textContent = `🎯 ${guild.name}｜指名依頼`;
+            document.getElementById("boardSub").textContent = "特定の冒険者へ指名された任務";
+          } else {
+            document.getElementById("boardTitle").textContent = `🌐 ${guild.name}｜ギルド依頼`;
+            document.getElementById("boardSub").textContent = "メンバー全員が受注できる共有依頼";
+          }
+        }
 
         document.querySelectorAll(".biz-tab-btn").forEach(btn => {
-          btn.classList.toggle("active", btn.dataset.biztab === state.bizMainTab);
+          btn.classList.toggle("active", btn.dataset.biztab === localData.bizMainTab);
         });
-
-        if (state.bizMainTab === "members") {
-          document.getElementById("boardTitle").textContent = `👥 ${guild.name} 名簿`;
-          document.getElementById("boardSub").textContent = "在籍メンバーのビジネス個人ランク一覧";
-        } else if (state.bizMainTab === "nomination_quests") {
-          document.getElementById("boardTitle").textContent = `🎯 ${guild.name}｜指名依頼`;
-          document.getElementById("boardSub").textContent = "特定の冒険者へ指名された任務";
-        } else {
-          document.getElementById("boardTitle").textContent = `🌐 ${guild.name}｜ギルド依頼`;
-          document.getElementById("boardSub").textContent = "メンバー全員が受注できる共有依頼";
-        }
         document.getElementById("openModalBtn").textContent = "＋ ギルドに依頼を出す";
       } else {
         document.getElementById("boardTitle").textContent = "📜 プライベートボード";
@@ -1397,75 +1417,92 @@
       }
 
       const subTabsEl = document.getElementById("subTabs");
-      if (isBiz && state.bizMainTab === "members") {
-        subTabsEl.innerHTML = `<button class="tab-btn ${state.subTab === "rank_guide" ? "active" : ""}" onclick="toggleRankGuide()">🏅 ランク表</button>`;
+      if (isBiz && localData.bizMainTab === "members") {
+        subTabsEl.innerHTML = `<button class="tab-btn ${localData.subTab === "rank_guide" ? "active" : ""}" onclick="toggleRankGuide()">🏅 ランク表</button>`;
       } else {
         subTabsEl.innerHTML = `
-          <button class="tab-btn ${state.subTab === "active" ? "active" : ""}" onclick="setSubTab('active')">受注中</button>
-          <button class="tab-btn ${state.subTab === "completed" ? "active" : ""}" onclick="setSubTab('completed')">達成済</button>
-          <button class="tab-btn ${state.subTab === "rank_guide" ? "active" : ""}" onclick="setSubTab('rank_guide')">🏅ランク表</button>
+          <button class="tab-btn ${localData.subTab === "active" ? "active" : ""}" onclick="setSubTab('active')">受注中</button>
+          <button class="tab-btn ${localData.subTab === "completed" ? "active" : ""}" onclick="setSubTab('completed')">達成済</button>
+          <button class="tab-btn ${localData.subTab === "rank_guide" ? "active" : ""}" onclick="setSubTab('rank_guide')">🏅ランク表</button>
         `;
       }
     }
 
     window.setSubTab = function(tab) {
-      state.subTab = tab;
-      saveState();
+      localData.subTab = tab;
+      saveLocal();
       renderAll();
     };
 
     window.toggleRankGuide = function() {
-      state.subTab = state.subTab === "rank_guide" ? "active" : "rank_guide";
-      saveState();
+      localData.subTab = localData.subTab === "rank_guide" ? "active" : "rank_guide";
+      saveLocal();
       renderAll();
     };
 
-    /* ==========================================
-       メインリスト描画
-       ========================================== */
     function renderMainList() {
       const listEl = document.getElementById("questList");
-      const isBiz = state.mode === "business";
+      const isBiz = localData.mode === "business";
 
-      if (state.subTab === "rank_guide") {
+      if (localData.subTab === "rank_guide") {
         renderRankGuide(listEl);
         return;
       }
 
-      if (isBiz && state.bizMainTab === "members") {
+      if (isBiz && !getActiveGuild()) {
+        listEl.innerHTML = `<div class="empty-state">
+          まだギルドに参加していないさーね！<br>
+          上の<strong>「＋ 設立」</strong>で新しいギルドを作るか、<br>
+          <strong>「🔑 招待参加」</strong>から招待コードを入れて入団しなさいよ！
+        </div>`;
+        return;
+      }
+
+      if (isBiz && localData.bizMainTab === "members") {
         renderGuildMembers(listEl);
         return;
       }
 
-      let sourceList = isBiz
-        ? state.guildQuests.filter(q => q.guildId === getActiveGuild().id)
-        : state.privateQuests;
+      let sourceList = isBiz ? currentGuildQuests : localData.privateQuests;
 
       if (isBiz) {
-        const targetScope = state.bizMainTab === "nomination_quests" ? "nomination" : "guild";
+        const targetScope = localData.bizMainTab === "nomination_quests" ? "nomination" : "guild";
         sourceList = sourceList.filter(q => q.scope === targetScope);
       }
 
       const filtered = sourceList.filter(q =>
-        state.subTab === "completed" ? q.completed : !q.completed
+        localData.subTab === "completed" ? q.completed : !q.completed
       );
 
       if (filtered.length === 0) {
         listEl.innerHTML = `<div class="empty-state">${
-          state.subTab === "active"
+          localData.subTab === "active"
             ? "該当する依頼はまだないさーね。<br>下のボタンから新しいクエストを貼り出しなさいよ！"
             : "まだ達成済みのクエストはないみたいだね。"
         }</div>`;
         return;
       }
 
+      const guild = getActiveGuild();
       listEl.innerHTML = filtered.map(q => {
-        const doneCount = q.items.filter(i => i.done).length;
-        const totalCount = q.items.length;
+        const doneCount = (q.items || []).filter(i => i.done).length;
+        const totalCount = (q.items || []).length;
         const isHigh = q.rank.includes("上位") || q.rank.includes("緊急");
-        const isCreator = q.creator === state.currentUser;
-        const isNomLocked = isBiz && q.scope === "nomination" && q.assignee && q.assignee !== state.currentUser;
+
+        // 依頼者本人のみ取り下げ可能
+        const isCreator = isBiz ? (q.creatorUid === localData.uid) : true;
+        const isNomLocked = isBiz && q.scope === "nomination" && q.assigneeUid && q.assigneeUid !== localData.uid;
         const deadline = formatDeadline(q);
+
+        // 最新メンバー名簿から最新の表示名を取得
+        const getLatestName = (uid, fallbackName) => {
+          if (!guild || !guild.members) return fallbackName;
+          const found = guild.members.find(m => m.uid === uid);
+          return found ? found.name : fallbackName;
+        };
+
+        const creatorDisplay = isBiz ? getLatestName(q.creatorUid, q.creatorName) : localData.userName;
+        const assigneeDisplay = q.assigneeUid ? getLatestName(q.assigneeUid, q.assigneeName) : null;
 
         return `
           <article class="scroll-card">
@@ -1483,7 +1520,7 @@
                   <span class="exp-reward-badge">+${q.exp} EXP</span>
                 </div>
                 ${isCreator
-                  ? `<button class="delete-btn" onclick="deleteQuest(${q.id})">🗑 取り下げ</button>`
+                  ? `<button class="delete-btn" onclick="deleteQuest('${q.id}')">🗑 取り下げ</button>`
                   : `<span class="lock-label">🔒 依頼主のみ取消可</span>`
                 }
               </div>
@@ -1492,11 +1529,11 @@
 
               ${isBiz ? `
                 <div class="biz-people-box">
-                  <span>📣 依頼者：<strong>${escapeHtml(q.creator)}</strong></span>
+                  <span>📣 依頼者：<strong>${escapeHtml(creatorDisplay)}</strong></span>
                   ${q.scope === "nomination"
-                    ? `<span class="assignee-badge targeted">🎯 指名：${escapeHtml(q.assignee)}</span>`
-                    : `<span class="assignee-badge ${q.assignee ? "" : "unassigned"}">
-                        ${q.assignee ? `⚔️ 受注中：${escapeHtml(q.assignee)}` : "✋ 誰でも受注OK"}
+                    ? `<span class="assignee-badge targeted">🎯 指名：${escapeHtml(assigneeDisplay || "未指定")}</span>`
+                    : `<span class="assignee-badge ${assigneeDisplay ? "" : "unassigned"}">
+                        ${assigneeDisplay ? `⚔️ 受注中：${escapeHtml(assigneeDisplay)}` : "✋ 誰でも受注OK"}
                        </span>`
                   }
                 </div>
@@ -1507,8 +1544,8 @@
                   <div class="condition-header">クエスト目標 ${doneCount}/${totalCount}</div>
                   <ul class="checklist">
                     ${q.items.map((item, idx) => `
-                      <li class="${item.done ? "done" : ""}" onclick="toggleItem(${q.id}, ${idx})">
-                        <input type="checkbox" ${item.done ? "checked" : ""} onclick="event.stopPropagation(); toggleItem(${q.id}, ${idx})" />
+                      <li class="${item.done ? "done" : ""}" onclick="toggleItem('${q.id}', ${idx})">
+                        <input type="checkbox" ${item.done ? "checked" : ""} onclick="event.stopPropagation(); toggleItem('${q.id}', ${idx})" />
                         <span>${escapeHtml(item.text)}</span>
                       </li>
                     `).join("")}
@@ -1524,16 +1561,16 @@
               <div class="action-buttons">
                 <button class="btn-action btn-complete"
                   ${isNomLocked && !q.completed ? "disabled" : ""}
-                  onclick="toggleComplete(${q.id})">
+                  onclick="toggleComplete('${q.id}')">
                   ${q.completed ? "↩ ボードに戻す" : (isNomLocked ? "🔒 指名本人のみ可" : "✓ クエスト達成")}
                 </button>
 
                 ${isBiz && !q.completed && q.scope === "guild" ? `
-                  <button class="btn-action btn-claim" onclick="claimQuest(${q.id})">
-                    ${q.assignee === state.currentUser ? "🔄 担当を降りる" : "✋ 自分が受注する"}
+                  <button class="btn-action btn-claim" onclick="claimQuest('${q.id}')">
+                    ${q.assigneeUid === localData.uid ? "🔄 担当を降りる" : "✋ 自分が受注する"}
                   </button>
                 ` : `
-                  <button class="btn-action btn-postpone" onclick="moveToBottom(${q.id})">
+                  <button class="btn-action btn-postpone" onclick="moveToBottom('${q.id}')">
                     ⏳ 後回し
                   </button>
                 `}
@@ -1547,34 +1584,36 @@
 
     function renderGuildMembers(listEl) {
       const guild = getActiveGuild();
+      const members = guild.members || [];
       listEl.innerHTML = `
         <article class="scroll-card">
           <div class="scroll-roll"></div>
           <div class="scroll-body">
             <div class="quest-meta-top">
               <span class="rank-badge high">🏰 ギルド在籍メンバー</span>
-              <span>${guild.members.length}名</span>
+              <span>${members.length}名</span>
             </div>
             <h2 class="quest-title">${escapeHtml(guild.name)}</h2>
             <p style="font-size:0.73rem; color:#6b5642; margin-bottom:10px;">
-              招待コード <strong>${guild.inviteCode}</strong> を共有すると新しい冒険者が参加できます。
+              招待コード <strong>${guild.inviteCode}</strong> をスタッフに共有すると参加できます。
             </p>
-            ${guild.members.map(memberName => {
-              const prof = ensureProfile(memberName).business;
-              const rInfo = getRankInfo(prof.level);
-              const isMaster = guild.master === memberName;
+            ${members.map(m => {
+              const lv = m.level || 1;
+              const cleared = m.totalCleared || 0;
+              const rInfo = getRankInfo(lv);
+              const isMaster = guild.masterUid === m.uid;
               return `
                 <div class="member-row">
                   <div>
                     <div style="font-weight:bold; font-size:0.9rem;">
-                      ${isMaster ? "👑" : "⚔️"} ${escapeHtml(memberName)}
+                      ${isMaster ? "👑" : "⚔️"} ${escapeHtml(m.name)} ${m.uid === localData.uid ? "（自分）" : ""}
                     </div>
                     <div style="font-size:0.72rem; color:#6b5642;">
-                      ${rInfo.grade}｜${rInfo.title}（達成 ${prof.totalCleared}件）
+                      ${rInfo.grade}｜${rInfo.title}（達成 ${cleared}件）
                     </div>
                   </div>
                   <div style="text-align:right;">
-                    <div style="font-weight:900; color:#8a5a10; font-size:1rem;">Lv.${prof.level}</div>
+                    <div style="font-weight:900; color:#8a5a10; font-size:1rem;">Lv.${lv}</div>
                     <div style="font-size:0.68rem; color:#6b5642;">${isMaster ? "ギルマス" : "冒険者"}</div>
                   </div>
                 </div>
@@ -1588,7 +1627,7 @@
 
     function renderRankGuide(listEl) {
       const prof = getCurrentModeProfile();
-      const isBiz = state.mode === "business";
+      const isBiz = localData.mode === "business";
       const ordered = [...RANK_TIERS].reverse();
 
       listEl.innerHTML = `
@@ -1599,7 +1638,7 @@
               <span class="rank-badge high">🏅 全11段階 個人ランク表</span>
               <span>${isBiz ? "ビジネス部門" : "プライベート部門"}</span>
             </div>
-            <h2 class="quest-title">${escapeHtml(state.currentUser)} の戦績</h2>
+            <h2 class="quest-title">${escapeHtml(localData.userName)} の戦績</h2>
             <div class="stats-grid">
               <div class="stat-box">
                 <div class="stat-num">${prof.totalCleared}</div>
@@ -1633,132 +1672,98 @@
     }
 
     /* ==========================================
-       冒険者ネーム変更処理（全データ自動引き継ぎ）
+       クラウド＆ローカル操作処理
        ========================================== */
-    function renameCurrentAdventurer(newName) {
-      const oldName = state.currentUser;
-      const trimmed = newName.trim();
-
-      if (!trimmed) {
-        alert("新しい冒険者ネームを入力しなさいよね！");
-        return false;
-      }
-      if (trimmed === oldName) {
-        alert("今と同じ名前さーね！");
-        return false;
-      }
-      if (state.adventurers.includes(trimmed)) {
-        alert("その冒険者ネームはすでに使われてるさーね！");
-        return false;
-      }
-
-      // 1. 冒険者リスト更新
-      state.adventurers = state.adventurers.map(n => n === oldName ? trimmed : n);
-
-      // 2. プロフィール（プライベート・ビジネス両ランク）引き継ぎ
-      if (state.profiles[oldName]) {
-        state.profiles[trimmed] = state.profiles[oldName];
-        delete state.profiles[oldName];
+    window.toggleItem = async function(id, idx) {
+      if (localData.mode === "business") {
+        const q = currentGuildQuests.find(item => item.id === id);
+        if (!q) return;
+        const newItems = [...q.items];
+        newItems[idx] = { ...newItems[idx], done: !newItems[idx].done };
+        await updateDoc(doc(db, "guildQuests", id), { items: newItems });
       } else {
-        ensureProfile(trimmed);
+        const q = localData.privateQuests.find(item => String(item.id) === String(id));
+        if (!q) return;
+        q.items[idx].done = !q.items[idx].done;
+        saveLocal();
+        renderAll();
       }
-
-      // 3. ギルドのギルマス名・メンバー名簿更新
-      state.guilds.forEach(g => {
-        if (g.master === oldName) g.master = trimmed;
-        g.members = g.members.map(m => m === oldName ? trimmed : m);
-      });
-
-      // 4. ギルドクエストの依頼者・担当者名更新
-      state.guildQuests.forEach(q => {
-        if (q.creator === oldName) q.creator = trimmed;
-        if (q.assignee === oldName) q.assignee = trimmed;
-      });
-
-      // 5. プライベートクエストの依頼者名更新
-      state.privateQuests.forEach(q => {
-        if (q.creator === oldName) q.creator = trimmed;
-      });
-
-      state.currentUser = trimmed;
-      saveState();
-      renderAll();
-      return true;
-    }
-
-    /* ==========================================
-       クエスト操作＆EXP処理
-       ========================================== */
-    function getTargetQuestList() {
-      return state.mode === "business" ? state.guildQuests : state.privateQuests;
-    }
-
-    window.toggleItem = function(id, idx) {
-      const q = getTargetQuestList().find(item => item.id === id);
-      if (!q) return;
-      q.items[idx].done = !q.items[idx].done;
-      saveState();
-      renderAll();
     };
 
-    window.claimQuest = function(id) {
-      const q = state.guildQuests.find(item => item.id === id);
+    window.claimQuest = async function(id) {
+      const q = currentGuildQuests.find(item => item.id === id);
       if (!q || q.scope === "nomination") return;
-      q.assignee = q.assignee === state.currentUser ? null : state.currentUser;
-      saveState();
-      renderAll();
+      const isMine = q.assigneeUid === localData.uid;
+      await updateDoc(doc(db, "guildQuests", id), {
+        assigneeUid: isMine ? null : localData.uid,
+        assigneeName: isMine ? null : localData.userName
+      });
     };
 
-    window.toggleComplete = function(id) {
-      const q = getTargetQuestList().find(item => item.id === id);
-      if (!q) return;
+    window.toggleComplete = async function(id) {
+      if (localData.mode === "business") {
+        const q = currentGuildQuests.find(item => item.id === id);
+        if (!q) return;
+        if (q.scope === "nomination" && q.assigneeUid && q.assigneeUid !== localData.uid && !q.completed) {
+          return alert(`この指名依頼は「${q.assigneeName}」専用さーね！`);
+        }
 
-      if (state.mode === "business" && q.scope === "nomination" && q.assignee && q.assignee !== state.currentUser && !q.completed) {
-        return alert(`この指名依頼は「${q.assignee}」専用さーね！`);
-      }
-
-      q.completed = !q.completed;
-
-      if (q.completed && state.mode === "business" && !q.assignee) {
-        q.assignee = state.currentUser;
-      }
-
-      if (q.completed && !q.rewardClaimed) {
-        q.rewardClaimed = true;
-        gainExp(q.exp);
+        const nextCompleted = !q.completed;
+        const updates = { completed: nextCompleted };
+        if (nextCompleted && !q.assigneeUid) {
+          updates.assigneeUid = localData.uid;
+          updates.assigneeName = localData.userName;
+        }
+        if (nextCompleted && !q.rewardClaimed) {
+          updates.rewardClaimed = true;
+          await gainExp(q.exp);
+        }
+        await updateDoc(doc(db, "guildQuests", id), updates);
       } else {
-        saveState();
+        const q = localData.privateQuests.find(item => String(item.id) === String(id));
+        if (!q) return;
+        q.completed = !q.completed;
+        if (q.completed && !q.rewardClaimed) {
+          q.rewardClaimed = true;
+          await gainExp(q.exp);
+        } else {
+          saveLocal();
+        }
+        renderAll();
       }
-      renderAll();
     };
 
     window.moveToBottom = function(id) {
-      const list = getTargetQuestList();
-      const idx = list.findIndex(item => item.id === id);
-      if (idx === -1) return;
-      const [item] = list.splice(idx, 1);
-      list.push(item);
-      saveState();
-      renderAll();
-    };
-
-    window.deleteQuest = function(id) {
-      const q = getTargetQuestList().find(item => item.id === id);
-      if (!q) return;
-      if (q.creator !== state.currentUser) {
-        return alert("依頼の取り下げは依頼者本人しかできないさーね！");
-      }
-      if (state.mode === "business") {
-        state.guildQuests = state.guildQuests.filter(item => item.id !== id);
+      if (localData.mode === "private") {
+        const idx = localData.privateQuests.findIndex(item => String(item.id) === String(id));
+        if (idx === -1) return;
+        const [item] = localData.privateQuests.splice(idx, 1);
+        localData.privateQuests.push(item);
+        saveLocal();
+        renderAll();
       } else {
-        state.privateQuests = state.privateQuests.filter(item => item.id !== id);
+        showToast("⏳ クラウド共有中は他のメンバーにも順番が共通表示されるさーね！");
       }
-      saveState();
-      renderAll();
     };
 
-    function gainExp(amount) {
-      const prof = getCurrentModeProfile();
+    window.deleteQuest = async function(id) {
+      if (localData.mode === "business") {
+        const q = currentGuildQuests.find(item => item.id === id);
+        if (!q) return;
+        if (q.creatorUid !== localData.uid) {
+          return alert("依頼の取り下げは依頼者本人しかできないさーね！");
+        }
+        await deleteDoc(doc(db, "guildQuests", id));
+      } else {
+        localData.privateQuests = localData.privateQuests.filter(item => String(item.id) !== String(id));
+        saveLocal();
+        renderAll();
+      }
+    };
+
+    async function gainExp(amount) {
+      const isBiz = localData.mode === "business";
+      const prof = isBiz ? localData.businessProfile : localData.privateProfile;
       prof.exp += amount;
       prof.totalExp += amount;
       prof.totalCleared += 1;
@@ -1770,8 +1775,22 @@
         leveledUp = true;
       }
 
-      saveState();
-      const modeName = state.mode === "business" ? "ビジネス" : "プライベート";
+      saveLocal();
+
+      // ビジネスモード時は所属ギルド内のメンバーランク表示もクラウド更新
+      if (isBiz && isFirebaseReady) {
+        await syncMyCloudProfile();
+        for (const g of myGuilds) {
+          const updatedMembers = (g.members || []).map(m =>
+            m.uid === localData.uid
+              ? { ...m, name: localData.userName, level: prof.level, totalCleared: prof.totalCleared }
+              : m
+          );
+          await updateDoc(doc(db, "guilds", g.id), { members: updatedMembers });
+        }
+      }
+
+      const modeName = isBiz ? "ビジネス" : "プライベート";
       if (leveledUp) {
         const rInfo = getRankInfo(prof.level);
         document.getElementById("modalUpModeText").textContent = `${modeName}個人ランクが上昇した！`;
@@ -1787,7 +1806,7 @@
       const toast = document.getElementById("expToast");
       toast.textContent = msg;
       toast.classList.add("show");
-      setTimeout(() => toast.classList.remove("show"), 2200);
+      setTimeout(() => toast.classList.remove("show"), 2300);
     }
 
     function escapeHtml(str) {
@@ -1805,25 +1824,26 @@
        ========================================== */
     document.querySelectorAll(".mode-btn").forEach(btn => {
       btn.addEventListener("click", () => {
-        state.mode = btn.dataset.mode;
-        state.subTab = "active";
-        saveState();
+        localData.mode = btn.dataset.mode;
+        localData.subTab = "active";
+        saveLocal();
         renderAll();
       });
     });
 
     document.querySelectorAll(".biz-tab-btn").forEach(btn => {
       btn.addEventListener("click", () => {
-        state.bizMainTab = btn.dataset.biztab;
-        if (state.subTab === "rank_guide") state.subTab = "active";
-        saveState();
+        localData.bizMainTab = btn.dataset.biztab;
+        if (localData.subTab === "rank_guide") localData.subTab = "active";
+        saveLocal();
         renderAll();
       });
     });
 
     document.getElementById("guildSelect").addEventListener("change", (e) => {
-      state.activeGuildId = e.target.value;
-      saveState();
+      localData.activeGuildId = e.target.value;
+      saveLocal();
+      subscribeGuildQuests(localData.activeGuildId);
       renderAll();
     });
 
@@ -1838,7 +1858,11 @@
     });
 
     document.getElementById("openModalBtn").onclick = () => {
-      const isBiz = state.mode === "business";
+      const isBiz = localData.mode === "business";
+      if (isBiz && !getActiveGuild()) {
+        return alert("先にギルドを設立するか、招待コードで参加しなさいよね！");
+      }
+
       document.getElementById("questModalTitle").textContent = isBiz
         ? `🏰 ${getActiveGuild().name} に依頼を出す`
         : "📜 プライベートクエスト作成";
@@ -1850,19 +1874,19 @@
 
       if (isBiz) {
         const guild = getActiveGuild();
-        const defaultScope = state.bizMainTab === "nomination_quests" ? "nomination" : "guild";
+        const defaultScope = localData.bizMainTab === "nomination_quests" ? "nomination" : "guild";
         document.getElementById("inputScope").value = defaultScope;
         document.getElementById("targetMemberGroup").style.display =
           defaultScope === "nomination" ? "block" : "none";
-        document.getElementById("inputTargetMember").innerHTML = guild.members
-          .map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`)
+        document.getElementById("inputTargetMember").innerHTML = (guild.members || [])
+          .map(m => `<option value="${escapeHtml(m.uid)}" data-name="${escapeHtml(m.name)}">${escapeHtml(m.name)}</option>`)
           .join("");
       }
 
       document.getElementById("questModal").classList.add("open");
     };
 
-    document.getElementById("saveQuestBtn").onclick = () => {
+    document.getElementById("saveQuestBtn").onclick = async () => {
       const title = document.getElementById("inputTitle").value.trim();
       if (!title) return alert("クエスト名を入れなさいよね！");
 
@@ -1878,14 +1902,14 @@
         .filter(Boolean)
         .map(text => ({ text, done: false }));
 
-      if (state.mode === "business") {
+      if (localData.mode === "business") {
+        if (!isFirebaseReady) return alert("Firebase設定がまだ入っていないさーね！");
         const scope = document.getElementById("inputScope").value;
-        const targetMember = scope === "nomination"
-          ? document.getElementById("inputTargetMember").value
-          : null;
+        const targetSel = document.getElementById("inputTargetMember");
+        const assigneeUid = scope === "nomination" ? targetSel.value : null;
+        const assigneeName = scope === "nomination" ? targetSel.selectedOptions[0]?.dataset.name : null;
 
-        state.guildQuests.unshift({
-          id: Date.now(),
+        await addDoc(collection(db, "guildQuests"), {
           guildId: getActiveGuild().id,
           scope,
           rank,
@@ -1894,15 +1918,18 @@
           tag,
           deadlineType,
           deadlineDate,
-          creator: state.currentUser,
-          assignee: targetMember,
+          creatorUid: localData.uid,
+          creatorName: localData.userName,
+          assigneeUid,
+          assigneeName,
           completed: false,
           rewardClaimed: false,
+          createdAt: Date.now(),
           items
         });
-        state.bizMainTab = scope === "nomination" ? "nomination_quests" : "guild_quests";
+        localData.bizMainTab = scope === "nomination" ? "nomination_quests" : "guild_quests";
       } else {
-        state.privateQuests.unshift({
+        localData.privateQuests.unshift({
           id: Date.now(),
           rank,
           exp,
@@ -1910,7 +1937,7 @@
           tag,
           deadlineType,
           deadlineDate,
-          creator: state.currentUser,
+          creatorUid: localData.uid,
           completed: false,
           rewardClaimed: false,
           items
@@ -1919,96 +1946,124 @@
 
       document.getElementById("inputTitle").value = "";
       document.getElementById("inputItems").value = "";
-      state.subTab = "active";
+      localData.subTab = "active";
       closeModals();
-      saveState();
+      saveLocal();
       renderAll();
     };
 
     // ギルド新規設立
     document.getElementById("openGuildModalBtn").onclick = () => {
-      document.getElementById("inputGuildMaster").value = `👑 ${state.currentUser}（管理者）`;
+      document.getElementById("inputGuildMaster").value = `👑 ${localData.userName}（管理者）`;
       document.getElementById("guildModal").classList.add("open");
     };
 
-    document.getElementById("saveGuildBtn").onclick = () => {
+    document.getElementById("saveGuildBtn").onclick = async () => {
+      if (!isFirebaseReady) return alert("先にFirebase設定を貼り付けなさいよね！");
       const name = document.getElementById("inputGuildName").value.trim();
       if (!name) return alert("ギルド名を入れなさいよね！");
 
-      const newId = "guild_" + Date.now();
       const inviteCode = "GLD-" + Math.floor(1000 + Math.random() * 9000);
-      state.guilds.push({
-        id: newId,
+      const docRef = await addDoc(collection(db, "guilds"), {
         inviteCode,
         name,
-        master: state.currentUser,
-        members: [state.currentUser]
+        masterUid: localData.uid,
+        masterName: localData.userName,
+        memberUids: [localData.uid],
+        members: [
+          {
+            uid: localData.uid,
+            name: localData.userName,
+            level: localData.businessProfile.level,
+            totalCleared: localData.businessProfile.totalCleared
+          }
+        ],
+        createdAt: Date.now()
       });
-      state.activeGuildId = newId;
+
+      localData.activeGuildId = docRef.id;
       document.getElementById("inputGuildName").value = "";
       closeModals();
-      saveState();
-      renderAll();
+      saveLocal();
       showToast(`🏰 「${name}」設立！招待ID: ${inviteCode}`);
     };
 
     // 招待コードで参加＆冒険者ネーム登録
     document.getElementById("openJoinModalBtn").onclick = () => {
       document.getElementById("inputInviteCode").value = "";
-      document.getElementById("inputAdventurerName").value = "";
+      document.getElementById("inputAdventurerName").value =
+        localData.userName === "名無しの冒険者" ? "" : localData.userName;
       document.getElementById("joinGuildModal").classList.add("open");
     };
 
-    document.getElementById("confirmJoinBtn").onclick = () => {
+    document.getElementById("confirmJoinBtn").onclick = async () => {
+      if (!isFirebaseReady) return alert("先にFirebase設定を貼り付けなさいよね！");
       const code = document.getElementById("inputInviteCode").value.trim().toUpperCase();
       const advName = document.getElementById("inputAdventurerName").value.trim();
 
       if (!code) return alert("招待コードを入力しなさいよね！");
       if (!advName) return alert("冒険者ネームを入力しなさいよね！");
 
-      const targetGuild = state.guilds.find(g => g.inviteCode.toUpperCase() === code);
-      if (!targetGuild) return alert("その招待コードのギルドは見つからないさーね！");
+      const q = query(collection(db, "guilds"), where("inviteCode", "==", code));
+      const snap = await getDocs(q);
+      if (snap.empty) return alert("その招待コードのギルドは見つからないさーね！");
 
-      if (!state.adventurers.includes(advName)) {
-        state.adventurers.push(advName);
+      const targetDoc = snap.docs[0];
+      const guildData = targetDoc.data();
+
+      localData.userName = advName;
+      localData.activeGuildId = targetDoc.id;
+      saveLocal();
+      await syncMyCloudProfile();
+
+      const alreadyIn = (guildData.memberUids || []).includes(localData.uid);
+      if (!alreadyIn) {
+        await updateDoc(doc(db, "guilds", targetDoc.id), {
+          memberUids: arrayUnion(localData.uid),
+          members: arrayUnion({
+            uid: localData.uid,
+            name: advName,
+            level: localData.businessProfile.level,
+            totalCleared: localData.businessProfile.totalCleared
+          })
+        });
       }
-      ensureProfile(advName);
 
-      if (!targetGuild.members.includes(advName)) {
-        targetGuild.members.push(advName);
-      }
-
-      state.currentUser = advName;
-      state.activeGuildId = targetGuild.id;
       closeModals();
-      saveState();
       renderAll();
-      showToast(`🎉 「${advName}」として ${targetGuild.name} に参加したさ！`);
+      showToast(`🎉 「${advName}」として ${guildData.name} に参加したさ！`);
     };
 
-    // 冒険者設定（名前変更・アカウント切替）
+    // 冒険者ネーム変更（全ギルド名簿へリアルタイム反映）
     document.getElementById("switchUserBtn").onclick = () => {
-      document.getElementById("renameUserInput").value = state.currentUser;
-      const sel = document.getElementById("userSelect");
-      sel.innerHTML = state.adventurers
-        .map(name => `<option value="${escapeHtml(name)}" ${name === state.currentUser ? "selected" : ""}>${escapeHtml(name)}</option>`)
-        .join("");
+      document.getElementById("renameUserInput").value = localData.userName;
       document.getElementById("userModal").classList.add("open");
     };
 
-    document.getElementById("renameUserBtn").onclick = () => {
-      const newName = document.getElementById("renameUserInput").value;
-      if (renameCurrentAdventurer(newName)) {
-        closeModals();
-        showToast(`✏️ 冒険者ネームを「${state.currentUser}」に変更したさ！`);
-      }
-    };
+    document.getElementById("renameUserBtn").onclick = async () => {
+      const newName = document.getElementById("renameUserInput").value.trim();
+      if (!newName) return alert("新しい冒険者ネームを入力しなさいよね！");
 
-    document.getElementById("confirmUserBtn").onclick = () => {
-      state.currentUser = document.getElementById("userSelect").value;
+      localData.userName = newName;
+      saveLocal();
+
+      if (isFirebaseReady) {
+        await syncMyCloudProfile();
+        for (const g of myGuilds) {
+          const updatedMembers = (g.members || []).map(m =>
+            m.uid === localData.uid ? { ...m, name: newName } : m
+          );
+          const updates = { members: updatedMembers };
+          if (g.masterUid === localData.uid) {
+            updates.masterName = newName;
+          }
+          await updateDoc(doc(db, "guilds", g.id), updates);
+        }
+      }
+
       closeModals();
-      saveState();
       renderAll();
+      showToast(`✏️ 冒険者ネームを「${newName}」に変更したさ！`);
     };
 
     function renderAll() {
