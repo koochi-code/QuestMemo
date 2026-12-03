@@ -1031,7 +1031,7 @@
 
       <div class="form-group">
         <label>クエスト名（依頼内容）</label>
-        <input type="text" id="inputTitle" placeholder="例：店頭POPの張り替え／在庫補充" />
+        <input type="text" id="inputTitle" placeholder="例：事前架電リスト5件／店頭POP設置" />
       </div>
 
       <div class="form-group">
@@ -1049,17 +1049,12 @@
       <div class="form-group">
         <label>難易度（報酬EXP） / カテゴリ</label>
         <div style="display: flex; gap: 8px;">
-          <select id="inputRank">
+          <select id="inputRank" style="width: 46%;">
             <option value="☆ 基本クエスト" data-exp="30" selected>☆ 基本 (+30 EXP)</option>
             <option value="★ 上位クエスト" data-exp="60">★ 上位 (+60 EXP)</option>
             <option value="⚡ 緊急クエスト" data-exp="100">⚡ 緊急 (+100 EXP)</option>
           </select>
-          <select id="inputTag">
-            <option value="店舗業務">店舗業務</option>
-            <option value="接客・連絡">接客・連絡</option>
-            <option value="買い物">買い物</option>
-            <option value="健康">健康</option>
-          </select>
+          <select id="inputTag" style="width: 54%;"></select>
         </div>
       </div>
 
@@ -1153,20 +1148,35 @@
       query, where, onSnapshot, arrayUnion, arrayRemove
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-    // =========================================================================
-    // ★ここに自分のFirebase設定（firebaseConfig）を貼り付けてください！
-    // =========================================================================
+    // こーちんのFirebaseプロジェクト設定（questmemo-b18c1）
     const firebaseConfig = {
-  apiKey: "AIzaSyAb8GspI2HMOZx7BtXRHyewSrof8kYIYKI",
-  authDomain: "questmemo-b18c1.firebaseapp.com",
-  projectId: "questmemo-b18c1",
-  storageBucket: "questmemo-b18c1.firebasestorage.app",
-  messagingSenderId: "1091496546239",
-  appId: "1:1091496546239:web:de340e510172a6fe2d1b0a",
-  measurementId: "G-Y2M05YYSG3"
-};
+      apiKey: "AIzaSyAb8GspI2HMOZx7BtXRHyewSrof8kYIYKI",
+      authDomain: "questmemo-b18c1.firebaseapp.com",
+      projectId: "questmemo-b18c1",
+      storageBucket: "questmemo-b18c1.firebasestorage.app",
+      messagingSenderId: "1091496546239",
+      appId: "1:1091496546239:web:de340e510172a6fe2d1b0a",
+      measurementId: "G-Y2M05YYSG3"
+    };
 
-    // =========================================================================
+    /* モード別カテゴリ定義 */
+    const BIZ_CATEGORIES = [
+      "⚔️ 討伐（新規・獲得）",
+      "🏹 索敵（架電・連絡）",
+      "🤝 交渉（接客・提案）",
+      "🛡️ 防衛（クレーム・対応）",
+      "🧹 拠点整備（清掃・POP）",
+      "📜 ギルド事務（書類・在庫）",
+      "🎓 修行（研修・共有）"
+    ];
+
+    const PRIVATE_CATEGORIES = [
+      "🛒 買い物",
+      "💪 健康・運動",
+      "🏠 家事・掃除",
+      "👨‍👩‍👧‍👦 家族・予定",
+      "✨ 趣味・その他"
+    ];
 
     /* PWAアイコン＆マニフェスト自動生成 */
     (function setupPWA() {
@@ -1245,7 +1255,7 @@
           rank: "★ 上位クエスト",
           exp: 60,
           title: "晩ごはんの食材調達",
-          tag: "買い物",
+          tag: "🛒 買い物",
           deadlineType: "today",
           deadlineDate: "",
           creatorUid: "self",
@@ -1272,22 +1282,16 @@
     let currentGuildQuests = [];
     let unsubscribeQuests = null;
 
-    const isConfigured = firebaseConfig.apiKey && firebaseConfig.apiKey !== "YOUR_API_KEY";
-
-    if (isConfigured) {
-      try {
-        const app = initializeApp(firebaseConfig);
-        db = getFirestore(app);
-        isFirebaseReady = true;
-        document.getElementById("syncDot").classList.remove("offline");
-        document.getElementById("syncStatusText").textContent = "クラウド同期ON（リアルタイム共有中）";
-        initCloudListeners();
-      } catch (err) {
-        console.error(err);
-        document.getElementById("syncStatusText").textContent = "Firebase初期化エラー";
-      }
-    } else {
-      document.getElementById("syncStatusText").textContent = "未接続（firebaseConfigを設定してください）";
+    try {
+      const app = initializeApp(firebaseConfig);
+      db = getFirestore(app);
+      isFirebaseReady = true;
+      document.getElementById("syncDot").classList.remove("offline");
+      document.getElementById("syncStatusText").textContent = "クラウド同期ON（リアルタイム共有中）";
+      initCloudListeners();
+    } catch (err) {
+      console.error(err);
+      document.getElementById("syncStatusText").textContent = "Firebase初期化エラー";
     }
 
     async function syncMyCloudProfile() {
@@ -1384,12 +1388,10 @@
       if (!ok) return;
 
       try {
-        // 1. 該当ギルドのクエストをすべて削除
         const qSnap = await getDocs(query(collection(db, "guildQuests"), where("guildId", "==", guild.id)));
         for (const qDoc of qSnap.docs) {
           await deleteDoc(doc(db, "guildQuests", qDoc.id));
         }
-        // 2. ギルド本体を削除
         await deleteDoc(doc(db, "guilds", guild.id));
         showToast(`💥 ギルド「${guild.name}」を破棄したさ`);
       } catch (err) {
@@ -1488,7 +1490,6 @@
           roleBadge.textContent = isMaster ? "👑 ギルマス" : "⚔️ 冒険者";
           roleBadge.className = `role-pill ${isMaster ? "master" : "member"}`;
 
-          // ギルマスなら「💥 破棄」、メンバーなら「🚪 脱退」を表示
           topActionBtn.style.display = "inline-block";
           if (isMaster) {
             topActionBtn.textContent = "💥 破棄";
@@ -1663,7 +1664,7 @@
               ` : ""}
 
               <div class="tag-row">
-                <span class="tag-pill">${q.tag}</span>
+                <span class="tag-pill">${escapeHtml(q.tag)}</span>
                 <span class="deadline-pill ${deadline.urgent && !q.completed ? "urgent" : ""}">${deadline.text}</span>
               </div>
 
@@ -1989,6 +1990,12 @@
       document.getElementById("inputDeadlineType").value = "date";
       document.getElementById("inputDeadlineDate").style.display = "block";
       document.getElementById("inputDeadlineDate").value = getTodayStr(0);
+
+      // モードに応じてカテゴリ選択肢を自動切替
+      const categories = isBiz ? BIZ_CATEGORIES : PRIVATE_CATEGORIES;
+      document.getElementById("inputTag").innerHTML = categories
+        .map(cat => `<option value="${escapeHtml(cat)}">${escapeHtml(cat)}</option>`)
+        .join("");
 
       if (isBiz) {
         const guild = getActiveGuild();
