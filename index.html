@@ -662,15 +662,17 @@
     .btn-action {
       border: 1px solid rgba(0, 0, 0, 0.15);
       border-radius: 8px;
-      padding: 8px;
-      font-size: 0.8rem;
+      padding: 8px 6px;
+      font-size: 0.76rem;
       font-weight: bold;
       cursor: pointer;
     }
 
     .btn-action:disabled {
-      opacity: 0.45;
+      opacity: 0.48;
       cursor: not-allowed;
+      background: #cfc2ab;
+      color: #5e5041;
     }
 
     .btn-complete {
@@ -1599,10 +1601,23 @@
       listEl.innerHTML = filtered.map(q => {
         const doneCount = (q.items || []).filter(i => i.done).length;
         const totalCount = (q.items || []).length;
+        const allItemsChecked = totalCount === 0 || doneCount === totalCount;
         const isHigh = q.rank.includes("上位") || q.rank.includes("緊急");
 
         const isCreator = isBiz ? (q.creatorUid === localData.uid) : true;
         const isNomLocked = isBiz && q.scope === "nomination" && q.assigneeUid && q.assigneeUid !== localData.uid;
+        const isChecklistLocked = !q.completed && !allItemsChecked;
+        const isCompleteBtnDisabled = !q.completed && (isNomLocked || isChecklistLocked);
+
+        let completeBtnLabel = "✓ クエスト達成";
+        if (q.completed) {
+          completeBtnLabel = "↩ ボードに戻す";
+        } else if (isNomLocked) {
+          completeBtnLabel = "🔒 指名本人のみ可";
+        } else if (isChecklistLocked) {
+          completeBtnLabel = `🔒 目標完了で達成 (${doneCount}/${totalCount})`;
+        }
+
         const deadline = formatDeadline(q);
 
         const getLatestName = (uid, fallbackName) => {
@@ -1651,7 +1666,7 @@
 
               ${totalCount > 0 ? `
                 <div class="condition-box">
-                  <div class="condition-header">クエスト目標 ${doneCount}/${totalCount}</div>
+                  <div class="condition-header">クエスト目標 ${doneCount}/${totalCount} ${allItemsChecked ? "✅ 達成条件クリア！" : "（全チェックで達成可能）"}</div>
                   <ul class="checklist">
                     ${q.items.map((item, idx) => `
                       <li class="${item.done ? "done" : ""}" onclick="toggleItem('${q.id}', ${idx})">
@@ -1670,9 +1685,9 @@
 
               <div class="action-buttons">
                 <button class="btn-action btn-complete"
-                  ${isNomLocked && !q.completed ? "disabled" : ""}
+                  ${isCompleteBtnDisabled ? "disabled" : ""}
                   onclick="toggleComplete('${q.id}')">
-                  ${q.completed ? "↩ ボードに戻す" : (isNomLocked ? "🔒 指名本人のみ可" : "✓ クエスト達成")}
+                  ${completeBtnLabel}
                 </button>
 
                 ${isBiz && !q.completed && q.scope === "guild" ? `
@@ -1824,6 +1839,10 @@
       if (localData.mode === "business") {
         const q = currentGuildQuests.find(item => item.id === id);
         if (!q) return;
+        const items = q.items || [];
+        if (!q.completed && items.length > 0 && items.some(i => !i.done)) {
+          return alert("クエスト目標（チェックリスト）をすべて完了してから達成ボタンを押しなさいよね！");
+        }
         if (q.scope === "nomination" && q.assigneeUid && q.assigneeUid !== localData.uid && !q.completed) {
           return alert(`この指名依頼は「${q.assigneeName}」専用さーね！`);
         }
@@ -1842,6 +1861,10 @@
       } else {
         const q = localData.privateQuests.find(item => String(item.id) === String(id));
         if (!q) return;
+        const items = q.items || [];
+        if (!q.completed && items.length > 0 && items.some(i => !i.done)) {
+          return alert("クエスト目標（チェックリスト）をすべて完了してから達成ボタンを押しなさいよね！");
+        }
         q.completed = !q.completed;
         if (q.completed && !q.rewardClaimed) {
           q.rewardClaimed = true;
